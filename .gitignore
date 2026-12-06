@@ -1,0 +1,15 @@
+# Binaries
+bin/
+*.exe
+*.test
+*.out
+
+# Environment
+.env
+
+# Coverage
+coverage.out
+
+# Editor
+.idea/
+.vscode/
