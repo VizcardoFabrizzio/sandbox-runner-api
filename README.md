@@ -1,14 +1,32 @@
-# sandbox-runner-api
+sandbox-runner-api
 
 Backend that runs small code snippets with time and resource limits.
 
-## Stack
+Stack
 
-- Go 1.27
-- Gin
-- MySQL 8.4 (next step)
-- Docker
+Go 1.27
+Gin
+MySQL 8.4
+Docker
 
-## Status
+Run
 
-Work in progress. The project is built day by day.
+    go run ./cmd/api
+
+The server listens on port 8080 by default. Set HTTP_PORT to change it.
+
+Test
+
+    go test ./...
+
+Endpoints
+
+GET /health
+
+Returns 200 with:
+
+    {"status":"ok"}
+
+Status
+
+Work in progress.
