@@ -1,13 +1,13 @@
-sandbox-runner-api
+## Sandbox Runner
 
 Backend that runs small code snippets with time and resource limits.
 
 Stack
 
-Go 1.27
-Gin
-MySQL 8.4
-Docker
+-Go 1.27
+-Gin
+-MySQL 8.4
+-Docker
 
 Run
 
