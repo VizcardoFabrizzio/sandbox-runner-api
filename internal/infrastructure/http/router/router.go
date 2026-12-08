@@ -9,12 +9,15 @@ import (
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/handler"
 )
 
-func New(log *slog.Logger) *gin.Engine {
+func New(log *slog.Logger, db handler.Pinger) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
 	r.Use(requestLogger(log))
 
+	ready := handler.NewReadyHandler(db)
+
 	r.GET("/health", handler.Health)
+	r.GET("/ready", ready.Ready)
 
 	return r
 }
