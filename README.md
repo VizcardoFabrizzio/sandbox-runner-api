@@ -4,38 +4,60 @@
   </a>
 </p>
 
-# Sandbox Runner
+# Sandbox Runner API
+Backend that runs small code snippets with time and resource limits.
 
-Backend that runs small code snippets with time and resource limits. *(Work in progress)*
 
-**Stack:** Go 1.27, Gin, MySQL 8.4, Docker
+What it does
 
-## Run
+Receives a code snippet, runs it with time and memory limits, and returns
+the output, exit code, duration, and resource usage.
 
-```bash
-go run ./cmd/api
-```
+Stack
 
-The server listens on port `8080` by default. Set `HTTP_PORT` to change it.
+Go 1.27 -
+Gin -
+MySQL 8.4 -
+Docker
 
-## Test
+Setup
 
-```bash
-go test ./...
-```
+    cp .env.example .env
+    docker compose up -d mysql
 
-## Endpoints
+Run
 
-### `GET /health`
-Returns `200` with:
+    go run ./cmd/api
 
-```json
-{"status":"ok"}
-```
+The server listens on port 8080 by default. Set HTTP_PORT to change it.
 
-### `GET /ready`
-Returns `200` when MySQL is ready:
+Test
 
-```json
-{"status":"ok","checks":{"database":"ok"}}
-```
+    go test ./...
+
+Endpoints
+
+GET /health
+
+Returns 200 with:
+
+    {"status":"ok"}
+
+GET /ready
+
+Returns 200 when MySQL is ready:
+
+    {"status":"ok","checks":{"database":"ok"}}
+    
+Project structure
+
+    cmd/api                              application entry point
+    internal/infrastructure/config       environment settings
+    internal/infrastructure/http         router and handlers
+    internal/infrastructure/persistence  MySQL connection pool
+    internal/platform/logger             structured logger
+    migrations                           database schema
+    
+Status
+
+Work in progress.
