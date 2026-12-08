@@ -1,38 +1,41 @@
-## Sandbox Runner
+<p align="center">
+  <a href="https://gin-gonic.com" target="_blank">
+    <img src="https://raw.githubusercontent.com/gin-gonic/logo/master/color.png" width="160" alt="Gin Logo">
+  </a>
+</p>
 
-Backend that runs small code snippets with time and resource limits.
+# Sandbox Runner
 
-Stack
+Backend that runs small code snippets with time and resource limits. *(Work in progress)*
 
--Go 1.27
--Gin
--MySQL 8.4
--Docker
+**Stack:** Go 1.27, Gin, MySQL 8.4, Docker
 
-Run
+## Run
 
-    go run ./cmd/api
+```bash
+go run ./cmd/api
+```
 
-The server listens on port 8080 by default. Set HTTP_PORT to change it.
+The server listens on port `8080` by default. Set `HTTP_PORT` to change it.
 
-Test
+## Test
 
-    go test ./...
+```bash
+go test ./...
+```
 
-Endpoints
+## Endpoints
 
-GET /health
+### `GET /health`
+Returns `200` with:
 
-Returns 200 with:
+```json
+{"status":"ok"}
+```
 
-    {"status":"ok"}
-    
-GET /ready
+### `GET /ready`
+Returns `200` when MySQL is ready:
 
-Returns 200 when MySQL is ready:
-
-    {"status":"ok","checks":{"database":"ok"}}
-
-Status
-
-Work in progress.
+```json
+{"status":"ok","checks":{"database":"ok"}}
+```
