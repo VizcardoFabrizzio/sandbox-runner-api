@@ -26,6 +26,12 @@ GET /health
 Returns 200 with:
 
     {"status":"ok"}
+    
+GET /ready
+
+Returns 200 when MySQL is ready:
+
+    {"status":"ok","checks":{"database":"ok"}}
 
 Status
 
