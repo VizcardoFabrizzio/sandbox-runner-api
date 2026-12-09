@@ -57,7 +57,16 @@ Project structure
     internal/infrastructure/persistence  MySQL connection pool
     internal/platform/logger             structured logger
     migrations                           database schema
-    
+
+Checks
+
+    make fmt-check
+    make vet
+    make test
+    make build
+    make lint
+
+CI runs format, vet, tests, build and lint on every pull request.    
 Status
 
 Work in progress.
