@@ -8,16 +8,19 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"syscall"
 	"time"
 
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/domain/entity"
 )
 
-type Runner struct{}
+type Runner struct {
+	maxOutputBytes int
+}
 
-func NewRunner() *Runner {
-	return &Runner{}
+func NewRunner(maxOutputBytes int) *Runner {
+	return &Runner{maxOutputBytes: maxOutputBytes}
 }
 
 func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.Result, error) {
@@ -42,6 +45,8 @@ func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.R
 	runCtx, cancel := context.WithTimeout(ctx, time.Duration(req.TimeoutMS)*time.Millisecond)
 	defer cancel()
 
+	command, args = withLimits(command, args, req)
+
 	cmd := exec.CommandContext(runCtx, command, args...)
 	cmd.Dir = dir
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -53,20 +58,30 @@ func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.R
 	}
 	cmd.WaitDelay = 2 * time.Second
 
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	stdout := &limitedBuffer{max: r.maxOutputBytes}
+	stderr := &limitedBuffer{max: r.maxOutputBytes}
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 
 	start := time.Now()
 	runErr := cmd.Run()
 	duration := time.Since(start).Milliseconds()
 
 	result := entity.Result{
-		Stdout:     stdout.String(),
-		Stderr:     stderr.String(),
+		Stdout:     stdout.buf.String(),
+		Stderr:     stderr.buf.String(),
 		ExitCode:   0,
 		DurationMS: duration,
+		Truncated:  stdout.truncated || stderr.truncated,
+	}
+
+	if cmd.ProcessState != nil {
+		usage, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage)
+		if ok {
+			result.CPUUserMS = rusageToMS(usage.Utime)
+			result.CPUSysMS = rusageToMS(usage.Stime)
+			result.MaxRSSKB = usage.Maxrss
+		}
 	}
 
 	if runErr == nil {
@@ -102,4 +117,61 @@ func commandForLanguage(language entity.Language) (string, string, []string, err
 	default:
 		return "", "", nil, entity.ErrUnsupportedLanguage
 	}
+}
+
+func withLimits(command string, args []string, req entity.ExecutionRequest) (string, []string) {
+	cpuSeconds := (req.TimeoutMS + 999) / 1000
+	if cpuSeconds < 1 {
+		cpuSeconds = 1
+	}
+
+	memoryBytes := req.MemoryMB * 1024 * 1024
+	if memoryBytes < 16*1024*1024 {
+		memoryBytes = 16 * 1024 * 1024
+	}
+
+	prlimitArgs := []string{
+		"--cpu=" + strconv.Itoa(cpuSeconds),
+		"--fsize=67108864",
+		"--nofile=64",
+	}
+
+	if command != "go" {
+		prlimitArgs = append(prlimitArgs, "--as="+strconv.Itoa(memoryBytes))
+	}
+
+	prlimitArgs = append(prlimitArgs, "--", command)
+	prlimitArgs = append(prlimitArgs, args...)
+
+	return "prlimit", prlimitArgs
+}
+
+func rusageToMS(tv syscall.Timeval) int64 {
+	return tv.Sec*1000 + int64(tv.Usec)/1000
+}
+
+type limitedBuffer struct {
+	buf       bytes.Buffer
+	max       int
+	truncated bool
+}
+
+func (b *limitedBuffer) Write(p []byte) (int, error) {
+	if b.max <= 0 {
+		return b.buf.Write(p)
+	}
+
+	remaining := b.max - b.buf.Len()
+	if remaining <= 0 {
+		b.truncated = true
+		return len(p), nil
+	}
+
+	if len(p) > remaining {
+		_, _ = b.buf.Write(p[:remaining])
+		b.truncated = true
+		return len(p), nil
+	}
+
+	return b.buf.Write(p)
 }
