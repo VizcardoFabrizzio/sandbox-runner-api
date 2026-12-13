@@ -10,7 +10,7 @@ import (
 )
 
 func TestRunPythonSuccess(t *testing.T) {
-	runner := NewRunner()
+	runner := NewRunner(0)
 
 	result, err := runner.Run(context.Background(), entity.ExecutionRequest{
 		Language:  entity.LanguagePython,
@@ -37,7 +37,7 @@ func TestRunPythonSuccess(t *testing.T) {
 }
 
 func TestRunBashSuccess(t *testing.T) {
-	runner := NewRunner()
+	runner := NewRunner(0)
 
 	result, err := runner.Run(context.Background(), entity.ExecutionRequest{
 		Language:  entity.LanguageBash,
@@ -58,7 +58,7 @@ func TestRunBashSuccess(t *testing.T) {
 }
 
 func TestRunPythonTimeout(t *testing.T) {
-	runner := NewRunner()
+	runner := NewRunner(0)
 
 	start := time.Now()
 	result, err := runner.Run(context.Background(), entity.ExecutionRequest{
@@ -87,7 +87,7 @@ func TestRunPythonTimeout(t *testing.T) {
 }
 
 func TestRunPythonError(t *testing.T) {
-	runner := NewRunner()
+	runner := NewRunner(0)
 
 	result, err := runner.Run(context.Background(), entity.ExecutionRequest{
 		Language:  entity.LanguagePython,
@@ -108,7 +108,7 @@ func TestRunPythonError(t *testing.T) {
 }
 
 func TestRunUnsupportedLanguage(t *testing.T) {
-	runner := NewRunner()
+	runner := NewRunner(0)
 
 	_, err := runner.Run(context.Background(), entity.ExecutionRequest{
 		Language:  entity.Language("ruby"),
@@ -122,13 +122,13 @@ func TestRunUnsupportedLanguage(t *testing.T) {
 }
 
 func TestRunGoSuccess(t *testing.T) {
-	runner := NewRunner()
+	runner := NewRunner(0)
 
 	result, err := runner.Run(context.Background(), entity.ExecutionRequest{
 		Language:  entity.LanguageGo,
 		Code:      "package main\nimport \"fmt\"\nfunc main(){ fmt.Print(\"hello\") }",
 		TimeoutMS: 5000,
-		MemoryMB:  128,
+		MemoryMB:  256,
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -139,5 +139,44 @@ func TestRunGoSuccess(t *testing.T) {
 	}
 	if strings.TrimSpace(result.Stdout) != "hello" {
 		t.Fatalf("expected stdout 'hello', got %q", result.Stdout)
+	}
+}
+
+func TestRunOutputTruncated(t *testing.T) {
+	runner := NewRunner(20)
+
+	result, err := runner.Run(context.Background(), entity.ExecutionRequest{
+		Language:  entity.LanguagePython,
+		Code:      "print('abcdefghijklmnopqrstuvwxyz')",
+		TimeoutMS: 2000,
+		MemoryMB:  128,
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if !result.Truncated {
+		t.Fatal("expected output to be truncated")
+	}
+	if len(result.Stdout) != 20 {
+		t.Fatalf("expected stdout length 20, got %d", len(result.Stdout))
+	}
+}
+
+func TestRunMemoryLimit(t *testing.T) {
+	runner := NewRunner(1024)
+
+	result, err := runner.Run(context.Background(), entity.ExecutionRequest{
+		Language:  entity.LanguagePython,
+		Code:      "x = 'a' * (256 * 1024 * 1024)\nprint(len(x))",
+		TimeoutMS: 2000,
+		MemoryMB:  64,
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if result.Status == entity.StatusCompleted {
+		t.Fatalf("expected memory limit failure, got completed with stdout %q", result.Stdout)
 	}
 }
