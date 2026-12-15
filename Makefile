@@ -1,4 +1,4 @@
-.PHONY: run test test-race build fmt fmt-check vet lint tidy db-up db-down
+.PHONY: run test test-race build fmt fmt-check vet lint tidy db-up db-down swagger
 
 run:
 	go run ./cmd/api
@@ -32,3 +32,6 @@ db-up:
 
 db-down:
 	docker compose down
+
+swagger:
+	swag init -g cmd/api/main.go -o docs --parseInternal
