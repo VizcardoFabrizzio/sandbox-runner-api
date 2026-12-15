@@ -6,12 +6,21 @@ import (
 
 	"github.com/joho/godotenv"
 
+	_ "github.com/VizcardoFabrizzio/sandbox-runner-api/docs"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/application/usecase"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/config"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/router"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/persistence/mysql"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/runner/local"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/platform/logger"
 )
 
+// @title SandboxRunner API
+// @version 0.2.0
+// @description API to run code snippets with resource limits.
+// @BasePath /
+// @accept json
+// @produce json
 func main() {
 	_ = godotenv.Load()
 
@@ -34,7 +43,16 @@ func main() {
 		}
 	}()
 
-	r := router.New(log, db)
+	runner := local.NewRunner(cfg.Limits.MaxOutputBytes)
+	executeSnippet := usecase.NewExecuteSnippet(runner, cfg.Limits)
+
+	r := router.New(router.Dependencies{
+		Log:              log,
+		DB:               db,
+		Executor:         executeSnippet,
+		MaxBodyBytes:     cfg.MaxBodyBytes,
+		DefaultTimeoutMS: cfg.Limits.DefaultTimeoutMS,
+	})
 
 	addr := fmt.Sprintf(":%d", cfg.HTTPPort)
 	log.Info("server starting", "addr", addr, "env", cfg.AppEnv)

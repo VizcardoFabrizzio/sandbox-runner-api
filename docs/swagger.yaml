@@ -1,0 +1,132 @@
+basePath: /
+consumes:
+- application/json
+definitions:
+  handler.errorBody:
+    properties:
+      code:
+        type: string
+      message:
+        type: string
+    type: object
+  handler.errorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/handler.errorBody'
+    type: object
+  handler.executeRequest:
+    properties:
+      code:
+        type: string
+      language:
+        type: string
+      memory_mb:
+        type: integer
+      timeout_ms:
+        type: integer
+    type: object
+  handler.executeResponse:
+    properties:
+      cpu_sys_ms:
+        type: integer
+      cpu_user_ms:
+        type: integer
+      duration_ms:
+        type: integer
+      exit_code:
+        type: integer
+      id:
+        type: string
+      max_rss_kb:
+        type: integer
+      status:
+        type: string
+      stderr:
+        type: string
+      stdout:
+        type: string
+      timed_out:
+        type: boolean
+      truncated:
+        type: boolean
+    type: object
+  handler.languageInfo:
+    properties:
+      default_timeout_ms:
+        type: integer
+      name:
+        type: string
+      version:
+        type: string
+    type: object
+  handler.languagesResponse:
+    properties:
+      languages:
+        items:
+          $ref: '#/definitions/handler.languageInfo'
+        type: array
+    type: object
+info:
+  contact: {}
+  description: API to run code snippets with resource limits.
+  title: SandboxRunner API
+  version: 0.2.0
+paths:
+  /api/v1/executions:
+    post:
+      consumes:
+      - application/json
+      description: Runs a code snippet with the selected language and resource limits.
+      parameters:
+      - description: Execution request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.executeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.executeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+      summary: Execute a code snippet
+      tags:
+      - executions
+  /api/v1/languages:
+    get:
+      description: Returns the languages available for execution.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.languagesResponse'
+      summary: List supported languages
+      tags:
+      - languages
+produces:
+- application/json
+swagger: "2.0"

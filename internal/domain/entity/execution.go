@@ -18,6 +18,7 @@ type ExecutionRequest struct {
 }
 
 type Result struct {
+	ID         string
 	Status     Status
 	Stdout     string
 	Stderr     string

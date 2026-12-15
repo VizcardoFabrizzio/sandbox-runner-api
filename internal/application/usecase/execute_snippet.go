@@ -3,6 +3,8 @@ package usecase
 import (
 	"context"
 
+	"github.com/google/uuid"
+
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/application/port"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/domain/entity"
 )
@@ -52,6 +54,7 @@ func (uc *ExecuteSnippet) Execute(ctx context.Context, input ExecuteSnippetInput
 		return entity.Result{}, err
 	}
 
+	result.ID = uuid.NewString()
 	result.Stdout, result.Truncated = truncateOutput(result.Stdout, uc.limits.MaxOutputBytes, result.Truncated)
 	result.Stderr, result.Truncated = truncateOutput(result.Stderr, uc.limits.MaxOutputBytes, result.Truncated)
 
