@@ -49,6 +49,7 @@ func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.R
 
 	cmd := exec.CommandContext(runCtx, command, args...)
 	cmd.Dir = dir
+	cmd.Env = minimalEnv(dir)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error {
 		if cmd.Process == nil {
@@ -56,7 +57,7 @@ func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.R
 		}
 		return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 	}
-	cmd.WaitDelay = 2 * time.Second
+	cmd.WaitDelay = 500 * time.Millisecond
 
 	stdout := &limitedBuffer{max: r.maxOutputBytes}
 	stderr := &limitedBuffer{max: r.maxOutputBytes}
@@ -66,6 +67,14 @@ func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.R
 	start := time.Now()
 	runErr := cmd.Run()
 	duration := time.Since(start).Milliseconds()
+
+	if cmd.Process != nil {
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	}
+
+	if errors.Is(runErr, exec.ErrWaitDelay) && runCtx.Err() == nil {
+		runErr = nil
+	}
 
 	result := entity.Result{
 		Stdout:     stdout.buf.String(),
@@ -117,6 +126,31 @@ func commandForLanguage(language entity.Language) (string, string, []string, err
 	default:
 		return "", "", nil, entity.ErrUnsupportedLanguage
 	}
+}
+
+func minimalEnv(dir string) []string {
+	allowed := []string{"PATH", "LANG", "LC_ALL", "GOROOT", "GOMODCACHE"}
+	env := make([]string, 0, len(allowed)+4)
+
+	for _, key := range allowed {
+		value, ok := os.LookupEnv(key)
+		if ok {
+			env = append(env, key+"="+value)
+		}
+	}
+
+	env = append(env, "HOME="+dir)
+	env = append(env, "TMPDIR="+dir)
+
+	if _, ok := os.LookupEnv("GOCACHE"); !ok {
+		if realHome, ok := os.LookupEnv("HOME"); ok {
+			env = append(env, "GOCACHE="+filepath.Join(realHome, ".cache", "go-build"))
+		} else {
+			env = append(env, "GOCACHE="+filepath.Join(dir, ".cache", "go-build"))
+		}
+	}
+
+	return env
 }
 
 func withLimits(command string, args []string, req entity.ExecutionRequest) (string, []string) {
