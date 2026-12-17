@@ -56,10 +56,13 @@ type executeResponse struct {
 // @Accept json
 // @Produce json
 // @Param request body executeRequest true "Execution request"
+// @Security ApiKeyAuth
 // @Success 200 {object} executeResponse
 // @Failure 400 {object} response.ErrorResponse
+// @Failure 401 {object} response.ErrorResponse
 // @Failure 413 {object} response.ErrorResponse
 // @Failure 422 {object} response.ErrorResponse
+// @Failure 429 {object} response.ErrorResponse
 // @Failure 503 {object} response.ErrorResponse
 // @Failure 500 {object} response.ErrorResponse
 // @Router /api/v1/executions [post]

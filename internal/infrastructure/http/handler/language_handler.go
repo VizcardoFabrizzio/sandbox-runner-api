@@ -29,7 +29,10 @@ type languageInfo struct {
 // @Description Returns the languages available for execution.
 // @Tags languages
 // @Produce json
+// @Security ApiKeyAuth
 // @Success 200 {object} languagesResponse
+// @Failure 401 {object} response.ErrorResponse
+// @Failure 429 {object} response.ErrorResponse
 // @Router /api/v1/languages [get]
 func (h *LanguageHandler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, languagesResponse{

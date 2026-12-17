@@ -23,6 +23,9 @@ import (
 // @BasePath /
 // @accept json
 // @produce json
+// @securityDefinitions.apikey ApiKeyAuth
+// @in header
+// @name X-API-Key
 func main() {
 	_ = godotenv.Load()
 
