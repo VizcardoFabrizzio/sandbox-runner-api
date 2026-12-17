@@ -9,14 +9,18 @@ import (
 	ginSwagger "github.com/swaggo/gin-swagger"
 
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/handler"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/middleware"
 )
 
 type Dependencies struct {
-	Log              *slog.Logger
-	DB               handler.Pinger
-	Executor         handler.Executor
-	MaxBodyBytes     int64
-	DefaultTimeoutMS int
+	Log                *slog.Logger
+	DB                 handler.Pinger
+	Executor           handler.Executor
+	MaxBodyBytes       int64
+	DefaultTimeoutMS   int
+	APIKey             string
+	RateLimitPerMinute int
+	MaxConcurrency     int
 }
 
 func New(deps Dependencies) *gin.Engine {
@@ -33,7 +37,9 @@ func New(deps Dependencies) *gin.Engine {
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	api := r.Group("/api/v1")
-	api.POST("/executions", executions.Execute)
+	api.Use(middleware.APIKey(deps.APIKey))
+	api.Use(middleware.RateLimit(deps.RateLimitPerMinute))
+	api.POST("/executions", middleware.ConcurrencyLimit(deps.MaxConcurrency), executions.Execute)
 	api.GET("/languages", languages.List)
 
 	return r

@@ -13,6 +13,7 @@ import (
 
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/application/usecase"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/domain/entity"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/response"
 )
 
 type fakeExecutor struct {
@@ -244,7 +245,7 @@ func assertErrorCode(t *testing.T, w *httptest.ResponseRecorder, expectedStatus 
 		t.Fatalf("expected status %d, got %d", expectedStatus, w.Code)
 	}
 
-	var res errorResponse
+	var res response.ErrorResponse
 	if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil {
 		t.Fatalf("unmarshal response: %v", err)
 	}

@@ -9,13 +9,16 @@ import (
 )
 
 type Config struct {
-	AppEnv       string
-	HTTPPort     int
-	LogLevel     string
-	Runner       string
-	DB           DB
-	MaxBodyBytes int64
-	Limits       entity.Limits
+	AppEnv             string
+	HTTPPort           int
+	LogLevel           string
+	Runner             string
+	APIKey             string
+	RateLimitPerMinute int
+	MaxConcurrency     int
+	DB                 DB
+	MaxBodyBytes       int64
+	Limits             entity.Limits
 }
 
 type DB struct {
@@ -87,12 +90,36 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("RUNNER must be local or docker")
 	}
 
+	apiKey := stringEnv("API_KEY", "")
+	if apiKey == "" {
+		return Config{}, fmt.Errorf("API_KEY is required")
+	}
+
+	rateLimitPerMinute, err := intEnv("RATE_LIMIT_PER_MINUTE", 10)
+	if err != nil {
+		return Config{}, err
+	}
+	if rateLimitPerMinute <= 0 {
+		return Config{}, fmt.Errorf("RATE_LIMIT_PER_MINUTE must be greater than 0")
+	}
+
+	maxConcurrency, err := intEnv("MAX_CONCURRENCY", 4)
+	if err != nil {
+		return Config{}, err
+	}
+	if maxConcurrency <= 0 {
+		return Config{}, fmt.Errorf("MAX_CONCURRENCY must be greater than 0")
+	}
+
 	return Config{
-		AppEnv:       stringEnv("APP_ENV", "development"),
-		HTTPPort:     port,
-		LogLevel:     stringEnv("LOG_LEVEL", "info"),
-		Runner:       runner,
-		MaxBodyBytes: maxBodyBytes,
+		AppEnv:             stringEnv("APP_ENV", "development"),
+		HTTPPort:           port,
+		LogLevel:           stringEnv("LOG_LEVEL", "info"),
+		Runner:             runner,
+		APIKey:             apiKey,
+		RateLimitPerMinute: rateLimitPerMinute,
+		MaxConcurrency:     maxConcurrency,
+		MaxBodyBytes:       maxBodyBytes,
 		DB: DB{
 			Host:     stringEnv("DB_HOST", "localhost"),
 			Port:     dbPort,

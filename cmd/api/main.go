@@ -23,6 +23,9 @@ import (
 // @BasePath /
 // @accept json
 // @produce json
+// @securityDefinitions.apikey ApiKeyAuth
+// @in header
+// @name X-API-Key
 func main() {
 	_ = godotenv.Load()
 
@@ -55,11 +58,14 @@ func main() {
 	executeSnippet := usecase.NewExecuteSnippet(runner, cfg.Limits)
 
 	r := router.New(router.Dependencies{
-		Log:              log,
-		DB:               db,
-		Executor:         executeSnippet,
-		MaxBodyBytes:     cfg.MaxBodyBytes,
-		DefaultTimeoutMS: cfg.Limits.DefaultTimeoutMS,
+		Log:                log,
+		DB:                 db,
+		Executor:           executeSnippet,
+		MaxBodyBytes:       cfg.MaxBodyBytes,
+		DefaultTimeoutMS:   cfg.Limits.DefaultTimeoutMS,
+		APIKey:             cfg.APIKey,
+		RateLimitPerMinute: cfg.RateLimitPerMinute,
+		MaxConcurrency:     cfg.MaxConcurrency,
 	})
 
 	addr := fmt.Sprintf(":%d", cfg.HTTPPort)
