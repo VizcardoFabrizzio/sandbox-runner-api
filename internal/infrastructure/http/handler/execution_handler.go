@@ -9,6 +9,7 @@ import (
 
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/application/usecase"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/domain/entity"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/response"
 )
 
 type Executor interface {
@@ -48,15 +49,6 @@ type executeResponse struct {
 	Truncated  bool   `json:"truncated"`
 }
 
-type errorResponse struct {
-	Error errorBody `json:"error"`
-}
-
-type errorBody struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
-
 // Execute godoc
 // @Summary Execute a code snippet
 // @Description Runs a code snippet with the selected language and resource limits.
@@ -65,11 +57,11 @@ type errorBody struct {
 // @Produce json
 // @Param request body executeRequest true "Execution request"
 // @Success 200 {object} executeResponse
-// @Failure 400 {object} errorResponse
-// @Failure 413 {object} errorResponse
-// @Failure 422 {object} errorResponse
-// @Failure 503 {object} errorResponse
-// @Failure 500 {object} errorResponse
+// @Failure 400 {object} response.ErrorResponse
+// @Failure 413 {object} response.ErrorResponse
+// @Failure 422 {object} response.ErrorResponse
+// @Failure 503 {object} response.ErrorResponse
+// @Failure 500 {object} response.ErrorResponse
 // @Router /api/v1/executions [post]
 func (h *ExecutionHandler) Execute(c *gin.Context) {
 	if h.maxBodyBytes > 0 {
@@ -111,33 +103,24 @@ func (h *ExecutionHandler) Execute(c *gin.Context) {
 func writeBindError(c *gin.Context, err error) {
 	var maxBytesErr *http.MaxBytesError
 	if errors.As(err, &maxBytesErr) {
-		writeError(c, http.StatusRequestEntityTooLarge, "code_too_large", "request body exceeds the maximum size")
+		response.WriteError(c, http.StatusRequestEntityTooLarge, "code_too_large", "request body exceeds the maximum size")
 		return
 	}
 
-	writeError(c, http.StatusBadRequest, "invalid_json", "request body must be valid JSON")
+	response.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be valid JSON")
 }
 
 func writeExecutionError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, entity.ErrEmptyCode):
-		writeError(c, http.StatusUnprocessableEntity, "validation_error", "code is required")
+		response.WriteError(c, http.StatusUnprocessableEntity, "validation_error", "code is required")
 	case errors.Is(err, entity.ErrCodeTooLarge):
-		writeError(c, http.StatusRequestEntityTooLarge, "code_too_large", "code exceeds the maximum size")
+		response.WriteError(c, http.StatusRequestEntityTooLarge, "code_too_large", "code exceeds the maximum size")
 	case errors.Is(err, entity.ErrUnsupportedLanguage):
-		writeError(c, http.StatusUnprocessableEntity, "unsupported_language", "unsupported language; use: python, bash, go")
+		response.WriteError(c, http.StatusUnprocessableEntity, "unsupported_language", "unsupported language; use: python, bash, go")
 	case errors.Is(err, entity.ErrRunnerUnavailable):
-		writeError(c, http.StatusServiceUnavailable, "runner_unavailable", "runner is not available")
+		response.WriteError(c, http.StatusServiceUnavailable, "runner_unavailable", "runner is not available")
 	default:
-		writeError(c, http.StatusInternalServerError, "internal_error", "internal server error")
+		response.WriteError(c, http.StatusInternalServerError, "internal_error", "internal server error")
 	}
-}
-
-func writeError(c *gin.Context, status int, code string, message string) {
-	c.JSON(status, errorResponse{
-		Error: errorBody{
-			Code:    code,
-			Message: message,
-		},
-	})
 }
