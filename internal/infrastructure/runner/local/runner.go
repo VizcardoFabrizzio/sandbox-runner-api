@@ -1,7 +1,6 @@
 package local
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/domain/entity"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/runner/outbuf"
 )
 
 type Runner struct {
@@ -59,8 +59,8 @@ func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.R
 	}
 	cmd.WaitDelay = 500 * time.Millisecond
 
-	stdout := &limitedBuffer{max: r.maxOutputBytes}
-	stderr := &limitedBuffer{max: r.maxOutputBytes}
+	stdout := outbuf.NewLimited(r.maxOutputBytes)
+	stderr := outbuf.NewLimited(r.maxOutputBytes)
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
 
@@ -77,11 +77,11 @@ func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.R
 	}
 
 	result := entity.Result{
-		Stdout:     stdout.buf.String(),
-		Stderr:     stderr.buf.String(),
+		Stdout:     stdout.String(),
+		Stderr:     stderr.String(),
 		ExitCode:   0,
 		DurationMS: duration,
-		Truncated:  stdout.truncated || stderr.truncated,
+		Truncated:  stdout.Truncated() || stderr.Truncated(),
 	}
 
 	if cmd.ProcessState != nil {
@@ -182,30 +182,4 @@ func withLimits(command string, args []string, req entity.ExecutionRequest) (str
 
 func rusageToMS(tv syscall.Timeval) int64 {
 	return tv.Sec*1000 + int64(tv.Usec)/1000
-}
-
-type limitedBuffer struct {
-	buf       bytes.Buffer
-	max       int
-	truncated bool
-}
-
-func (b *limitedBuffer) Write(p []byte) (int, error) {
-	if b.max <= 0 {
-		return b.buf.Write(p)
-	}
-
-	remaining := b.max - b.buf.Len()
-	if remaining <= 0 {
-		b.truncated = true
-		return len(p), nil
-	}
-
-	if len(p) > remaining {
-		_, _ = b.buf.Write(p[:remaining])
-		b.truncated = true
-		return len(p), nil
-	}
-
-	return b.buf.Write(p)
 }
