@@ -119,7 +119,7 @@ func commandForLanguage(language entity.Language) (string, []string, error) {
 	case entity.LanguageBash:
 		return "main.sh", []string{"bash", "/code/main.sh"}, nil
 	case entity.LanguageGo:
-		return "main.go", []string{"go", "run", "/code/main.go"}, nil
+		return "main.go", []string{"sh", "-c", "cp -R /opt/gocache /tmp/go-cache && exec go run /code/main.go"}, nil
 	default:
 		return "", nil, entity.ErrUnsupportedLanguage
 	}
@@ -132,7 +132,7 @@ func imageForLanguage(language entity.Language) string {
 	case entity.LanguageBash:
 		return "bash:5.2.15"
 	case entity.LanguageGo:
-		return "golang:1.27"
+		return "sandbox-go:1.27"
 	default:
 		return ""
 	}
