@@ -12,6 +12,7 @@ type Config struct {
 	AppEnv       string
 	HTTPPort     int
 	LogLevel     string
+	Runner       string
 	DB           DB
 	MaxBodyBytes int64
 	Limits       entity.Limits
@@ -81,10 +82,16 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
+	runner := stringEnv("RUNNER", "local")
+	if runner != "local" && runner != "docker" {
+		return Config{}, fmt.Errorf("RUNNER must be local or docker")
+	}
+
 	return Config{
 		AppEnv:       stringEnv("APP_ENV", "development"),
 		HTTPPort:     port,
 		LogLevel:     stringEnv("LOG_LEVEL", "info"),
+		Runner:       runner,
 		MaxBodyBytes: maxBodyBytes,
 		DB: DB{
 			Host:     stringEnv("DB_HOST", "localhost"),
