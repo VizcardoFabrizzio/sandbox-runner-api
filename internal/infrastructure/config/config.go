@@ -47,7 +47,7 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
-	defaultTimeoutMS, err := intEnv("DEFAULT_TIMEOUT_MS", 3000)
+	defaultTimeoutMS, err := intEnv("DEFAULT_TIMEOUT_MS", 5000)
 	if err != nil {
 		return Config{}, err
 	}
