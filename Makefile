@@ -1,4 +1,4 @@
-.PHONY: run test test-race build fmt fmt-check vet lint tidy db-up db-down swagger
+.PHONY: run test test-race build fmt fmt-check vet lint tidy db-up db-down swagger pull-images
 
 run:
 	go run ./cmd/api
@@ -35,3 +35,9 @@ db-down:
 
 swagger:
 	swag init -g cmd/api/main.go -o docs --parseInternal
+
+pull-images:
+	docker pull python:3.12-slim
+	docker pull bash:5.2.15
+	docker pull golang:1.27
+	docker build -t sandbox-go:1.27 images/go

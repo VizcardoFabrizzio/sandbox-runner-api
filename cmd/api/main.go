@@ -7,10 +7,12 @@ import (
 	"github.com/joho/godotenv"
 
 	_ "github.com/VizcardoFabrizzio/sandbox-runner-api/docs"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/application/port"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/application/usecase"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/config"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/router"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/persistence/mysql"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/runner/docker"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/runner/local"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/platform/logger"
 )
@@ -43,7 +45,13 @@ func main() {
 		}
 	}()
 
-	runner := local.NewRunner(cfg.Limits.MaxOutputBytes)
+	var runner port.Runner
+	if cfg.Runner == "docker" {
+		runner = docker.NewRunner(cfg.Limits.MaxOutputBytes)
+	} else {
+		runner = local.NewRunner(cfg.Limits.MaxOutputBytes)
+	}
+
 	executeSnippet := usecase.NewExecuteSnippet(runner, cfg.Limits)
 
 	r := router.New(router.Dependencies{
@@ -55,7 +63,7 @@ func main() {
 	})
 
 	addr := fmt.Sprintf(":%d", cfg.HTTPPort)
-	log.Info("server starting", "addr", addr, "env", cfg.AppEnv)
+	log.Info("server starting", "addr", addr, "env", cfg.AppEnv, "runner", cfg.Runner)
 
 	if err := r.Run(addr); err != nil {
 		log.Error("server stopped", "error", err)
