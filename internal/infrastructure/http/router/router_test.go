@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -49,10 +50,26 @@ func (b *blockingExecutor) Execute(context.Context, usecase.ExecuteSnippetInput)
 	}, nil
 }
 
+type fakeHistoryGetter struct {
+	execution entity.Execution
+	err       error
+	id        string
+}
+
+func (f *fakeHistoryGetter) Execute(_ context.Context, id string) (entity.Execution, error) {
+	f.id = id
+	return f.execution, f.err
+}
+
 func testRouter(executor handler.Executor, rateLimit int, maxConcurrency int) *gin.Engine {
+	return testRouterWithHistory(executor, &fakeHistoryGetter{}, rateLimit, maxConcurrency)
+}
+
+func testRouterWithHistory(executor handler.Executor, history handler.ExecutionGetter, rateLimit int, maxConcurrency int) *gin.Engine {
 	return New(Dependencies{
 		DB:                 fakePinger{},
 		Executor:           executor,
+		History:            history,
 		MaxBodyBytes:       131072,
 		DefaultTimeoutMS:   5000,
 		APIKey:             "dev-key",
@@ -72,6 +89,7 @@ func TestAPIKeyProtectsAPIRoutes(t *testing.T) {
 		body   string
 	}{
 		{name: "executions", method: http.MethodPost, path: "/api/v1/executions", body: `{"language":"python","code":"print(1)"}`},
+		{name: "execution history", method: http.MethodGet, path: "/api/v1/executions/exec-1"},
 		{name: "languages", method: http.MethodGet, path: "/api/v1/languages"},
 	}
 
@@ -113,6 +131,42 @@ func TestAPIKeyAllowsValidKey(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, w.Code)
 	}
+}
+
+func TestExecutionHistoryThroughRouter(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	history := &fakeHistoryGetter{
+		execution: entity.Execution{
+			ID:        "exec-1",
+			Language:  entity.LanguagePython,
+			Status:    entity.StatusCompleted,
+			CreatedAt: time.Date(2026, 12, 18, 10, 30, 0, 0, time.UTC),
+		},
+	}
+	r := testRouterWithHistory(fakeExecutor{}, history, 10, 2)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/executions/exec-1", nil)
+	req.Header.Set("X-API-Key", "dev-key")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d", http.StatusOK, w.Code)
+	}
+	if history.id != "exec-1" {
+		t.Fatalf("expected id %q, got %q", "exec-1", history.id)
+	}
+
+	notFound := &fakeHistoryGetter{err: entity.ErrExecutionNotFound}
+	r = testRouterWithHistory(fakeExecutor{}, notFound, 10, 2)
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/executions/missing", nil)
+	req.Header.Set("X-API-Key", "dev-key")
+	w = httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	assertErrorCode(t, w, http.StatusNotFound, "execution_not_found")
 }
 
 func TestRateLimitThroughRouter(t *testing.T) {

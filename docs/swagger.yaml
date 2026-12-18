@@ -38,6 +38,31 @@ definitions:
       truncated:
         type: boolean
     type: object
+  handler.executionHistoryResponse:
+    properties:
+      code_sha256:
+        type: string
+      cpu_sys_ms:
+        type: integer
+      cpu_user_ms:
+        type: integer
+      created_at:
+        type: string
+      duration_ms:
+        type: integer
+      exit_code:
+        type: integer
+      id:
+        type: string
+      language:
+        type: string
+      max_rss_kb:
+        type: integer
+      status:
+        type: string
+      truncated:
+        type: boolean
+    type: object
   handler.languageInfo:
     properties:
       default_timeout_ms:
@@ -122,6 +147,43 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Execute a code snippet
+      tags:
+      - executions
+  /api/v1/executions/{id}:
+    get:
+      description: Returns execution metadata by ID. Code and output are not stored.
+      parameters:
+      - description: Execution ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.executionHistoryResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Get an execution by ID
       tags:
       - executions
   /api/v1/languages:

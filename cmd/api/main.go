@@ -55,12 +55,15 @@ func main() {
 		runner = local.NewRunner(cfg.Limits.MaxOutputBytes)
 	}
 
-	executeSnippet := usecase.NewExecuteSnippet(runner, cfg.Limits)
+	repo := mysql.NewExecutionRepository(db)
+	executeSnippet := usecase.NewExecuteSnippet(runner, repo, cfg.Limits, log)
+	getExecution := usecase.NewGetExecution(repo)
 
 	r := router.New(router.Dependencies{
 		Log:                log,
 		DB:                 db,
 		Executor:           executeSnippet,
+		History:            getExecution,
 		MaxBodyBytes:       cfg.MaxBodyBytes,
 		DefaultTimeoutMS:   cfg.Limits.DefaultTimeoutMS,
 		APIKey:             cfg.APIKey,

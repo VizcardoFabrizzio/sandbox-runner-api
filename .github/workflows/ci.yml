@@ -74,3 +74,41 @@ jobs:
 
       - name: Run integration tests
         run: go test -tags=integration ./internal/infrastructure/runner/docker/ -v
+
+  repository:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: sandbox_runner
+          MYSQL_USER: sandbox
+          MYSQL_PASSWORD: sandbox
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run repository tests
+        run: go test -tags=integration ./internal/infrastructure/persistence/mysql/ -v
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: sandbox
+          DB_PASSWORD: sandbox
+          DB_NAME: sandbox_runner

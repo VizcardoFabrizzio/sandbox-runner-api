@@ -16,6 +16,7 @@ type Dependencies struct {
 	Log                *slog.Logger
 	DB                 handler.Pinger
 	Executor           handler.Executor
+	History            handler.ExecutionGetter
 	MaxBodyBytes       int64
 	DefaultTimeoutMS   int
 	APIKey             string
@@ -30,6 +31,7 @@ func New(deps Dependencies) *gin.Engine {
 
 	ready := handler.NewReadyHandler(deps.DB)
 	executions := handler.NewExecutionHandler(deps.Executor, deps.MaxBodyBytes)
+	history := handler.NewExecutionHistoryHandler(deps.History)
 	languages := handler.NewLanguageHandler(deps.DefaultTimeoutMS)
 
 	r.GET("/health", handler.Health)
@@ -40,6 +42,7 @@ func New(deps Dependencies) *gin.Engine {
 	api.Use(middleware.APIKey(deps.APIKey))
 	api.Use(middleware.RateLimit(deps.RateLimitPerMinute))
 	api.POST("/executions", middleware.ConcurrencyLimit(deps.MaxConcurrency), executions.Execute)
+	api.GET("/executions/:id", history.Get)
 	api.GET("/languages", languages.List)
 
 	return r
