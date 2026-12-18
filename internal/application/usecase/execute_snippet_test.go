@@ -2,9 +2,15 @@ package usecase
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"io"
+	"log/slog"
 	"testing"
+	"time"
 
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/application/port"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/domain/entity"
 )
 
@@ -19,6 +25,33 @@ func (f *fakeRunner) Run(_ context.Context, req entity.ExecutionRequest) (entity
 	f.called = true
 	f.lastInput = req
 	return f.result, f.err
+}
+
+type fakeExecutionRepository struct {
+	saved   []entity.Execution
+	saveErr error
+	found   entity.Execution
+	findErr error
+	lastID  string
+}
+
+func (f *fakeExecutionRepository) Save(_ context.Context, execution entity.Execution) error {
+	if f.saveErr != nil {
+		return f.saveErr
+	}
+	f.saved = append(f.saved, execution)
+	return nil
+}
+
+func (f *fakeExecutionRepository) FindByID(_ context.Context, id string) (entity.Execution, error) {
+	f.lastID = id
+	return f.found, f.findErr
+}
+
+func newTestExecuteSnippet(runner port.Runner) (*ExecuteSnippet, *fakeExecutionRepository) {
+	repo := &fakeExecutionRepository{}
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	return NewExecuteSnippet(runner, repo, testLimits(), log), repo
 }
 
 func testLimits() entity.Limits {
@@ -43,7 +76,7 @@ func TestExecuteSnippetSuccess(t *testing.T) {
 			DurationMS: 5,
 		},
 	}
-	uc := NewExecuteSnippet(runner, testLimits())
+	uc, _ := newTestExecuteSnippet(runner)
 
 	result, err := uc.Execute(context.Background(), ExecuteSnippetInput{
 		Language:  "python",
@@ -74,7 +107,7 @@ func TestExecuteSnippetSuccess(t *testing.T) {
 
 func TestExecuteSnippetInvalidLanguage(t *testing.T) {
 	runner := &fakeRunner{}
-	uc := NewExecuteSnippet(runner, testLimits())
+	uc, _ := newTestExecuteSnippet(runner)
 
 	_, err := uc.Execute(context.Background(), ExecuteSnippetInput{
 		Language: "ruby",
@@ -90,7 +123,7 @@ func TestExecuteSnippetInvalidLanguage(t *testing.T) {
 
 func TestExecuteSnippetEmptyCode(t *testing.T) {
 	runner := &fakeRunner{}
-	uc := NewExecuteSnippet(runner, testLimits())
+	uc, _ := newTestExecuteSnippet(runner)
 
 	_, err := uc.Execute(context.Background(), ExecuteSnippetInput{
 		Language: "python",
@@ -106,7 +139,7 @@ func TestExecuteSnippetEmptyCode(t *testing.T) {
 
 func TestExecuteSnippetCodeTooLarge(t *testing.T) {
 	runner := &fakeRunner{}
-	uc := NewExecuteSnippet(runner, testLimits())
+	uc, _ := newTestExecuteSnippet(runner)
 
 	_, err := uc.Execute(context.Background(), ExecuteSnippetInput{
 		Language: "python",
@@ -124,7 +157,7 @@ func TestExecuteSnippetClampsLimits(t *testing.T) {
 	runner := &fakeRunner{
 		result: entity.Result{Status: entity.StatusCompleted},
 	}
-	uc := NewExecuteSnippet(runner, testLimits())
+	uc, _ := newTestExecuteSnippet(runner)
 
 	_, err := uc.Execute(context.Background(), ExecuteSnippetInput{
 		Language:  "python",
@@ -152,7 +185,7 @@ func TestExecuteSnippetTimeoutResult(t *testing.T) {
 			TimedOut: true,
 		},
 	}
-	uc := NewExecuteSnippet(runner, testLimits())
+	uc, _ := newTestExecuteSnippet(runner)
 
 	result, err := uc.Execute(context.Background(), ExecuteSnippetInput{
 		Language: "python",
@@ -177,7 +210,7 @@ func TestExecuteSnippetTruncatesOutput(t *testing.T) {
 			Stderr: "err-too-long",
 		},
 	}
-	uc := NewExecuteSnippet(runner, testLimits())
+	uc, _ := newTestExecuteSnippet(runner)
 
 	result, err := uc.Execute(context.Background(), ExecuteSnippetInput{
 		Language: "python",
@@ -202,7 +235,7 @@ func TestExecuteSnippetRunnerError(t *testing.T) {
 	runner := &fakeRunner{
 		err: errors.New("runner unavailable"),
 	}
-	uc := NewExecuteSnippet(runner, testLimits())
+	uc, _ := newTestExecuteSnippet(runner)
 
 	_, err := uc.Execute(context.Background(), ExecuteSnippetInput{
 		Language: "python",
@@ -213,5 +246,84 @@ func TestExecuteSnippetRunnerError(t *testing.T) {
 	}
 	if runner.called != true {
 		t.Fatal("expected runner to be called")
+	}
+}
+
+func TestExecuteSnippetSavesMetadata(t *testing.T) {
+	runner := &fakeRunner{
+		result: entity.Result{
+			Status:     entity.StatusCompleted,
+			Stdout:     "ok",
+			ExitCode:   0,
+			DurationMS: 42,
+			CPUUserMS:  12,
+			CPUSysMS:   3,
+			MaxRSSKB:   9216,
+		},
+	}
+	uc, repo := newTestExecuteSnippet(runner)
+
+	code := "print('ok')"
+	result, err := uc.Execute(context.Background(), ExecuteSnippetInput{
+		Language: "python",
+		Code:     code,
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if len(repo.saved) != 1 {
+		t.Fatalf("expected 1 saved execution, got %d", len(repo.saved))
+	}
+
+	saved := repo.saved[0]
+	if saved.ID != result.ID {
+		t.Fatalf("expected id %q, got %q", result.ID, saved.ID)
+	}
+	if saved.Language != entity.LanguagePython {
+		t.Fatalf("expected language %q, got %q", entity.LanguagePython, saved.Language)
+	}
+	if saved.Status != entity.StatusCompleted {
+		t.Fatalf("expected status %q, got %q", entity.StatusCompleted, saved.Status)
+	}
+	if saved.DurationMS != 42 {
+		t.Fatalf("expected duration 42, got %d", saved.DurationMS)
+	}
+	if saved.CPUUserMS != 12 || saved.CPUSysMS != 3 || saved.MaxRSSKB != 9216 {
+		t.Fatalf("unexpected resource metadata: %+v", saved)
+	}
+
+	hash := sha256.Sum256([]byte(code))
+	expectedHash := hex.EncodeToString(hash[:])
+	if saved.CodeSHA256 != expectedHash {
+		t.Fatalf("expected code hash %q, got %q", expectedHash, saved.CodeSHA256)
+	}
+	if saved.CreatedAt.IsZero() {
+		t.Fatal("expected created_at to be set")
+	}
+	if saved.CreatedAt.Location() != time.UTC {
+		t.Fatalf("expected UTC created_at, got %s", saved.CreatedAt.Location())
+	}
+}
+
+func TestExecuteSnippetContinuesWhenSaveFails(t *testing.T) {
+	runner := &fakeRunner{
+		result: entity.Result{
+			Status: entity.StatusCompleted,
+			Stdout: "ok",
+		},
+	}
+	uc, repo := newTestExecuteSnippet(runner)
+	repo.saveErr = errors.New("database down")
+
+	result, err := uc.Execute(context.Background(), ExecuteSnippetInput{
+		Language: "python",
+		Code:     "print('ok')",
+	})
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if result.Stdout != "ok" {
+		t.Fatalf("expected stdout %q, got %q", "ok", result.Stdout)
 	}
 }

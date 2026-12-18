@@ -2,6 +2,10 @@ package usecase
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"log/slog"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -18,13 +22,17 @@ type ExecuteSnippetInput struct {
 
 type ExecuteSnippet struct {
 	runner port.Runner
+	repo   port.ExecutionRepository
 	limits entity.Limits
+	log    *slog.Logger
 }
 
-func NewExecuteSnippet(runner port.Runner, limits entity.Limits) *ExecuteSnippet {
+func NewExecuteSnippet(runner port.Runner, repo port.ExecutionRepository, limits entity.Limits, log *slog.Logger) *ExecuteSnippet {
 	return &ExecuteSnippet{
 		runner: runner,
+		repo:   repo,
 		limits: limits,
+		log:    log,
 	}
 }
 
@@ -57,6 +65,25 @@ func (uc *ExecuteSnippet) Execute(ctx context.Context, input ExecuteSnippetInput
 	result.ID = uuid.NewString()
 	result.Stdout, result.Truncated = truncateOutput(result.Stdout, uc.limits.MaxOutputBytes, result.Truncated)
 	result.Stderr, result.Truncated = truncateOutput(result.Stderr, uc.limits.MaxOutputBytes, result.Truncated)
+
+	hash := sha256.Sum256([]byte(input.Code))
+	execution := entity.Execution{
+		ID:         result.ID,
+		Language:   language,
+		Status:     result.Status,
+		ExitCode:   result.ExitCode,
+		DurationMS: result.DurationMS,
+		CPUUserMS:  result.CPUUserMS,
+		CPUSysMS:   result.CPUSysMS,
+		MaxRSSKB:   result.MaxRSSKB,
+		CodeSHA256: hex.EncodeToString(hash[:]),
+		Truncated:  result.Truncated,
+		CreatedAt:  time.Now().UTC(),
+	}
+
+	if err := uc.repo.Save(ctx, execution); err != nil {
+		uc.log.Warn("failed to save execution", "execution_id", execution.ID, "error", err)
+	}
 
 	return result, nil
 }
