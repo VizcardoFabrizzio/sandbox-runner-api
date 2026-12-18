@@ -121,6 +121,8 @@ func writeExecutionError(c *gin.Context, err error) {
 		response.WriteError(c, http.StatusRequestEntityTooLarge, "code_too_large", "code exceeds the maximum size")
 	case errors.Is(err, entity.ErrUnsupportedLanguage):
 		response.WriteError(c, http.StatusUnprocessableEntity, "unsupported_language", "unsupported language; use: python, bash, go")
+	case errors.Is(err, entity.ErrExecutionNotFound):
+		response.WriteError(c, http.StatusNotFound, "execution_not_found", "execution not found")
 	case errors.Is(err, entity.ErrRunnerUnavailable):
 		response.WriteError(c, http.StatusServiceUnavailable, "runner_unavailable", "runner is not available")
 	default:
