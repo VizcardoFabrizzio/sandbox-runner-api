@@ -3,6 +3,7 @@ package router
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -66,7 +67,12 @@ func testRouter(executor handler.Executor, rateLimit int, maxConcurrency int) *g
 }
 
 func testRouterWithHistory(executor handler.Executor, history handler.ExecutionGetter, rateLimit int, maxConcurrency int) *gin.Engine {
+	return testRouterWithDeps(executor, history, nil, rateLimit, maxConcurrency)
+}
+
+func testRouterWithDeps(executor handler.Executor, history handler.ExecutionGetter, log *slog.Logger, rateLimit int, maxConcurrency int) *gin.Engine {
 	return New(Dependencies{
+		Log:                log,
 		DB:                 fakePinger{},
 		Executor:           executor,
 		History:            history,

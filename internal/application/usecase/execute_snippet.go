@@ -11,6 +11,7 @@ import (
 
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/application/port"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/domain/entity"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/platform/requestid"
 )
 
 type ExecuteSnippetInput struct {
@@ -59,6 +60,11 @@ func (uc *ExecuteSnippet) Execute(ctx context.Context, input ExecuteSnippetInput
 
 	result, err := uc.runner.Run(ctx, req)
 	if err != nil {
+		uc.log.Error("execution failed",
+			"request_id", requestid.FromContext(ctx),
+			"language", string(language),
+			"error", err,
+		)
 		return entity.Result{}, err
 	}
 
@@ -82,7 +88,29 @@ func (uc *ExecuteSnippet) Execute(ctx context.Context, input ExecuteSnippetInput
 	}
 
 	if err := uc.repo.Save(ctx, execution); err != nil {
-		uc.log.Warn("failed to save execution", "execution_id", execution.ID, "error", err)
+		uc.log.Warn("failed to save execution",
+			"request_id", requestid.FromContext(ctx),
+			"execution_id", execution.ID,
+			"error", err,
+		)
+	}
+
+	attrs := []any{
+		"request_id", requestid.FromContext(ctx),
+		"execution_id", execution.ID,
+		"language", string(execution.Language),
+		"status", string(execution.Status),
+		"duration_ms", execution.DurationMS,
+		"exit_code", execution.ExitCode,
+		"cpu_user_ms", execution.CPUUserMS,
+		"cpu_sys_ms", execution.CPUSysMS,
+		"max_rss_kb", execution.MaxRSSKB,
+		"truncated", execution.Truncated,
+	}
+	if execution.Status == entity.StatusTimeout || execution.Truncated {
+		uc.log.Warn("execution finished", attrs...)
+	} else {
+		uc.log.Info("execution finished", attrs...)
 	}
 
 	return result, nil

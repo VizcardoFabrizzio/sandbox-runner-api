@@ -19,7 +19,7 @@ import (
 
 // @title SandboxRunner API
 // @version 0.2.0
-// @description API to run code snippets with resource limits.
+// @description API to run code snippets with resource limits. Every response includes an X-Request-ID header.
 // @BasePath /
 // @accept json
 // @produce json
