@@ -35,47 +35,12 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
-	dbPort, err := intEnv("DB_PORT", 3306)
+	db, err := loadDB()
 	if err != nil {
 		return Config{}, err
 	}
 
-	maxCodeBytes, err := intEnv("MAX_CODE_BYTES", 65536)
-	if err != nil {
-		return Config{}, err
-	}
-
-	minTimeoutMS, err := intEnv("MIN_TIMEOUT_MS", 100)
-	if err != nil {
-		return Config{}, err
-	}
-
-	defaultTimeoutMS, err := intEnv("DEFAULT_TIMEOUT_MS", 5000)
-	if err != nil {
-		return Config{}, err
-	}
-
-	maxTimeoutMS, err := intEnv("MAX_TIMEOUT_MS", 5000)
-	if err != nil {
-		return Config{}, err
-	}
-
-	minMemoryMB, err := intEnv("MIN_MEMORY_MB", 16)
-	if err != nil {
-		return Config{}, err
-	}
-
-	defaultMemoryMB, err := intEnv("DEFAULT_MEMORY_MB", 128)
-	if err != nil {
-		return Config{}, err
-	}
-
-	maxMemoryMB, err := intEnv("MAX_MEMORY_MB", 256)
-	if err != nil {
-		return Config{}, err
-	}
-
-	maxOutputBytes, err := intEnv("MAX_OUTPUT_BYTES", 65536)
+	limits, err := loadLimits()
 	if err != nil {
 		return Config{}, err
 	}
@@ -86,29 +51,19 @@ func Load() (Config, error) {
 	}
 
 	runner := stringEnv("RUNNER", "local")
-	if runner != "local" && runner != "docker" {
-		return Config{}, fmt.Errorf("RUNNER must be local or docker")
-	}
-
 	apiKey := stringEnv("API_KEY", "")
-	if apiKey == "" {
-		return Config{}, fmt.Errorf("API_KEY is required")
-	}
-
 	rateLimitPerMinute, err := intEnv("RATE_LIMIT_PER_MINUTE", 10)
 	if err != nil {
 		return Config{}, err
-	}
-	if rateLimitPerMinute <= 0 {
-		return Config{}, fmt.Errorf("RATE_LIMIT_PER_MINUTE must be greater than 0")
 	}
 
 	maxConcurrency, err := intEnv("MAX_CONCURRENCY", 4)
 	if err != nil {
 		return Config{}, err
 	}
-	if maxConcurrency <= 0 {
-		return Config{}, fmt.Errorf("MAX_CONCURRENCY must be greater than 0")
+
+	if err := validate(runner, apiKey, rateLimitPerMinute, maxConcurrency); err != nil {
+		return Config{}, err
 	}
 
 	return Config{
@@ -119,25 +74,94 @@ func Load() (Config, error) {
 		APIKey:             apiKey,
 		RateLimitPerMinute: rateLimitPerMinute,
 		MaxConcurrency:     maxConcurrency,
+		DB:                 db,
 		MaxBodyBytes:       maxBodyBytes,
-		DB: DB{
-			Host:     stringEnv("DB_HOST", "localhost"),
-			Port:     dbPort,
-			User:     stringEnv("DB_USER", "sandbox"),
-			Password: stringEnv("DB_PASSWORD", "sandbox"),
-			Name:     stringEnv("DB_NAME", "sandbox_runner"),
-		},
-		Limits: entity.Limits{
-			MaxCodeBytes:     maxCodeBytes,
-			MinTimeoutMS:     minTimeoutMS,
-			DefaultTimeoutMS: defaultTimeoutMS,
-			MaxTimeoutMS:     maxTimeoutMS,
-			MinMemoryMB:      minMemoryMB,
-			DefaultMemoryMB:  defaultMemoryMB,
-			MaxMemoryMB:      maxMemoryMB,
-			MaxOutputBytes:   maxOutputBytes,
-		},
+		Limits:             limits,
 	}, nil
+}
+
+func loadDB() (DB, error) {
+	port, err := intEnv("DB_PORT", 3306)
+	if err != nil {
+		return DB{}, err
+	}
+
+	return DB{
+		Host:     stringEnv("DB_HOST", "localhost"),
+		Port:     port,
+		User:     stringEnv("DB_USER", "sandbox"),
+		Password: stringEnv("DB_PASSWORD", "sandbox"),
+		Name:     stringEnv("DB_NAME", "sandbox_runner"),
+	}, nil
+}
+
+func loadLimits() (entity.Limits, error) {
+	maxCodeBytes, err := intEnv("MAX_CODE_BYTES", 65536)
+	if err != nil {
+		return entity.Limits{}, err
+	}
+
+	minTimeoutMS, err := intEnv("MIN_TIMEOUT_MS", 100)
+	if err != nil {
+		return entity.Limits{}, err
+	}
+
+	defaultTimeoutMS, err := intEnv("DEFAULT_TIMEOUT_MS", 5000)
+	if err != nil {
+		return entity.Limits{}, err
+	}
+
+	maxTimeoutMS, err := intEnv("MAX_TIMEOUT_MS", 5000)
+	if err != nil {
+		return entity.Limits{}, err
+	}
+
+	minMemoryMB, err := intEnv("MIN_MEMORY_MB", 16)
+	if err != nil {
+		return entity.Limits{}, err
+	}
+
+	defaultMemoryMB, err := intEnv("DEFAULT_MEMORY_MB", 128)
+	if err != nil {
+		return entity.Limits{}, err
+	}
+
+	maxMemoryMB, err := intEnv("MAX_MEMORY_MB", 256)
+	if err != nil {
+		return entity.Limits{}, err
+	}
+
+	maxOutputBytes, err := intEnv("MAX_OUTPUT_BYTES", 65536)
+	if err != nil {
+		return entity.Limits{}, err
+	}
+
+	return entity.Limits{
+		MaxCodeBytes:     maxCodeBytes,
+		MinTimeoutMS:     minTimeoutMS,
+		DefaultTimeoutMS: defaultTimeoutMS,
+		MaxTimeoutMS:     maxTimeoutMS,
+		MinMemoryMB:      minMemoryMB,
+		DefaultMemoryMB:  defaultMemoryMB,
+		MaxMemoryMB:      maxMemoryMB,
+		MaxOutputBytes:   maxOutputBytes,
+	}, nil
+}
+
+func validate(runner, apiKey string, rateLimitPerMinute, maxConcurrency int) error {
+	if runner != "local" && runner != "docker" {
+		return fmt.Errorf("RUNNER must be local or docker")
+	}
+	if apiKey == "" {
+		return fmt.Errorf("API_KEY is required")
+	}
+	if rateLimitPerMinute <= 0 {
+		return fmt.Errorf("RATE_LIMIT_PER_MINUTE must be greater than 0")
+	}
+	if maxConcurrency <= 0 {
+		return fmt.Errorf("MAX_CONCURRENCY must be greater than 0")
+	}
+	return nil
 }
 
 func stringEnv(key, fallback string) string {
