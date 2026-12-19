@@ -7,7 +7,7 @@
     ],
     "swagger": "2.0",
     "info": {
-        "description": "API to run code snippets with resource limits.",
+        "description": "API to run code snippets with resource limits. Every response includes an X-Request-ID header.",
         "title": "SandboxRunner API",
         "contact": {},
         "version": "0.2.0"

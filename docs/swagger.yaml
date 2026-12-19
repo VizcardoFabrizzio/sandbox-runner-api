@@ -93,7 +93,8 @@ definitions:
     type: object
 info:
   contact: {}
-  description: API to run code snippets with resource limits.
+  description: API to run code snippets with resource limits. Every response includes
+    an X-Request-ID header.
   title: SandboxRunner API
   version: 0.2.0
 paths:

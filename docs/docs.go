@@ -353,7 +353,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{},
 	Title:            "SandboxRunner API",
-	Description:      "API to run code snippets with resource limits.",
+	Description:      "API to run code snippets with resource limits. Every response includes an X-Request-ID header.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",
