@@ -10,6 +10,7 @@ import (
 
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/handler"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/middleware"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/platform/requestid"
 )
 
 type Dependencies struct {
@@ -27,6 +28,7 @@ type Dependencies struct {
 func New(deps Dependencies) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
+	r.Use(middleware.RequestID())
 	r.Use(requestLogger(logOrDefault(deps.Log)))
 
 	ready := handler.NewReadyHandler(deps.DB)
@@ -61,6 +63,7 @@ func requestLogger(log *slog.Logger) gin.HandlerFunc {
 		c.Next()
 
 		log.Info("request completed",
+			"request_id", requestid.FromContext(c.Request.Context()),
 			"method", c.Request.Method,
 			"path", c.Request.URL.Path,
 			"status", c.Writer.Status(),
