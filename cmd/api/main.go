@@ -74,7 +74,8 @@ func main() {
 	addr := fmt.Sprintf(":%d", cfg.HTTPPort)
 	log.Info("server starting", "addr", addr, "env", cfg.AppEnv, "runner", cfg.Runner)
 
-	if err := r.Run(addr); err != nil {
+	srv := newServer(addr, r)
+	if err := srv.ListenAndServe(); err != nil {
 		log.Error("server stopped", "error", err)
 		os.Exit(1)
 	}
