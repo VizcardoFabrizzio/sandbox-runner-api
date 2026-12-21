@@ -18,7 +18,7 @@ import (
 )
 
 // @title SandboxRunner API
-// @version 0.2.0
+// @version 1.0.0
 // @description API to run code snippets with resource limits. Every response includes an X-Request-ID header.
 // @BasePath /
 // @accept json
@@ -74,7 +74,8 @@ func main() {
 	addr := fmt.Sprintf(":%d", cfg.HTTPPort)
 	log.Info("server starting", "addr", addr, "env", cfg.AppEnv, "runner", cfg.Runner)
 
-	if err := r.Run(addr); err != nil {
+	srv := newServer(addr, r)
+	if err := srv.ListenAndServe(); err != nil {
 		log.Error("server stopped", "error", err)
 		os.Exit(1)
 	}
