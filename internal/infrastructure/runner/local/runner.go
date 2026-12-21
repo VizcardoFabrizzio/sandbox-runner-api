@@ -142,12 +142,12 @@ func minimalEnv(dir string) []string {
 	env = append(env, "HOME="+dir)
 	env = append(env, "TMPDIR="+dir)
 
-	if _, ok := os.LookupEnv("GOCACHE"); !ok {
-		if realHome, ok := os.LookupEnv("HOME"); ok {
-			env = append(env, "GOCACHE="+filepath.Join(realHome, ".cache", "go-build"))
-		} else {
-			env = append(env, "GOCACHE="+filepath.Join(dir, ".cache", "go-build"))
-		}
+	if gocache, ok := os.LookupEnv("GOCACHE"); ok {
+		env = append(env, "GOCACHE="+gocache)
+	} else if realHome, ok := os.LookupEnv("HOME"); ok {
+		env = append(env, "GOCACHE="+filepath.Join(realHome, ".cache", "go-build"))
+	} else {
+		env = append(env, "GOCACHE="+filepath.Join(dir, ".cache", "go-build"))
 	}
 
 	return env
