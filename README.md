@@ -15,7 +15,7 @@ API, and every response includes an X-Request-ID header.
 
 Stack
 
-Go 1.27 - Gin - MySQL 8.4 - Docker
+Go 1.27 - Gin - MySQL 8.4 - Prometheus - Grafana - Docker
 
 Setup
 
@@ -33,9 +33,15 @@ Docker Compose
     cp .env.example .env
     docker compose up --build
 
-This starts MySQL and the API. The API container uses the local runner with
-Go, Python 3 and Bash installed. For isolated Docker containers, run the API
-on the host with RUNNER=docker and run make pull-images first.
+This starts MySQL, the API, Prometheus and Grafana. The API container uses the
+local runner with Go, Python 3 and Bash installed. For isolated Docker
+containers, run the API on the host with RUNNER=docker and run make pull-images
+first.
+
+Prometheus listens on http://127.0.0.1:9090 and Grafana listens on
+http://127.0.0.1:3000. Grafana uses admin / GRAFANA_ADMIN_PASSWORD from .env
+(default admin). The Prometheus datasource and the SandboxRunner API dashboard
+are created automatically.
 
 Test
 
@@ -68,6 +74,23 @@ Runs a code snippet. Accepts language, code, timeout_ms and memory_mb.
 GET /api/v1/executions/:id (requires X-API-Key)
 Returns execution metadata saved in MySQL.
 
+GET /metrics (requires X-API-Key)
+Exposes API and execution metrics in Prometheus format. It is outside the rate
+limit and does not record its own requests.
+
+    curl -H "X-API-Key: dev-key" http://localhost:8080/metrics
+
+Monitoring
+
+Prometheus collects metrics from the API and loads alert rules from prometheus/.
+Alerts cover API downtime, high 5xx rate and high timeout rate.
+
+Grafana loads the Prometheus datasource and the SandboxRunner API dashboard
+from grafana/.
+
+Metrics are kept in memory and reset when the API restarts. Prometheus and
+Grafana are bound to localhost.
+
 Swagger UI
 
     http://localhost:8080/swagger/index.html
@@ -81,10 +104,12 @@ Project structure
     internal/infrastructure/http         router, handlers and middleware
     internal/infrastructure/persistence  MySQL connection pool and repository
     internal/infrastructure/runner       local and Docker runners
-    internal/platform                    logger and request ID helpers
+    internal/platform                    logger, metrics and request ID helpers
     migrations                           database schema
+    prometheus                           Prometheus config and alert rules
+    grafana                              Grafana datasource and dashboard
     Dockerfile                           multi-stage API image
-    docker-compose.yml                   API and MySQL services
+    docker-compose.yml                   API, MySQL, Prometheus and Grafana services
 
 Checks
 
@@ -106,10 +131,10 @@ capabilities and no-new-privileges.
 
 Limitations
 
-Rate limiting and concurrency limits are per instance and in memory.
+Rate limiting, concurrency limits and metrics are per instance and in memory.
 Execution history stores metadata only, never code or output.
-Prometheus /metrics is not implemented, execution metrics are in structured logs.
+Prometheus and Grafana are local only.
 
 Status
 
-Stable release v1.0.0.
+Stable release v1.1.0.
