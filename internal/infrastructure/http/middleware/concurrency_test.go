@@ -17,7 +17,8 @@ func TestConcurrencyLimit(t *testing.T) {
 	var once sync.Once
 
 	r := gin.New()
-	r.Use(ConcurrencyLimit(1))
+	metrics := &fakeMetrics{}
+	r.Use(ConcurrencyLimit(1, metrics))
 	r.GET("/test", func(c *gin.Context) {
 		once.Do(func() {
 			close(started)
@@ -39,6 +40,9 @@ func TestConcurrencyLimit(t *testing.T) {
 	second := httptest.NewRecorder()
 	r.ServeHTTP(second, httptest.NewRequest(http.MethodGet, "/test", nil))
 	assertErrorCode(t, second, http.StatusTooManyRequests, "too_many_requests")
+	if metrics.concurrencyRejected != 1 {
+		t.Fatalf("expected concurrency rejected metric 1, got %d", metrics.concurrencyRejected)
+	}
 
 	close(release)
 	<-firstDone
