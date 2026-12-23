@@ -30,7 +30,7 @@ func TestExecuteSnippetLogsStructuredExecution(t *testing.T) {
 	var buf bytes.Buffer
 	log := slog.New(slog.NewJSONHandler(&buf, nil))
 	repo := &fakeExecutionRepository{}
-	uc := NewExecuteSnippet(runner, repo, testLimits(), log)
+	uc := NewExecuteSnippet(runner, repo, testLimits(), log, newTestMetrics())
 
 	ctx := requestid.WithContext(context.Background(), "req-123")
 	code := "print('hi')"
@@ -101,7 +101,7 @@ func TestExecuteSnippetLogsWarningForTimeout(t *testing.T) {
 	var buf bytes.Buffer
 	log := slog.New(slog.NewJSONHandler(&buf, nil))
 	repo := &fakeExecutionRepository{}
-	uc := NewExecuteSnippet(runner, repo, testLimits(), log)
+	uc := NewExecuteSnippet(runner, repo, testLimits(), log, newTestMetrics())
 
 	_, err := uc.Execute(context.Background(), ExecuteSnippetInput{
 		Language: "python",
@@ -129,7 +129,7 @@ func TestExecuteSnippetLogsRunnerError(t *testing.T) {
 	var buf bytes.Buffer
 	log := slog.New(slog.NewJSONHandler(&buf, nil))
 	repo := &fakeExecutionRepository{}
-	uc := NewExecuteSnippet(runner, repo, testLimits(), log)
+	uc := NewExecuteSnippet(runner, repo, testLimits(), log, newTestMetrics())
 
 	ctx := requestid.WithContext(context.Background(), "req-456")
 	_, err := uc.Execute(ctx, ExecuteSnippetInput{
