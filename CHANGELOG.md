@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
+### Added
+- Prometheus metrics endpoint at GET /metrics protected with X-API-Key
+- HTTP, execution, timeout, truncation, runner error, persistence error, rate limit and concurrency metrics
+- Prometheus service with scrape config and alert rules for API down, 5xx rate and timeout rate
+- Grafana service with provisioned Prometheus datasource and SandboxRunner API dashboard
+- GRAFANA_ADMIN_PASSWORD in .env.example
+
+### Changed
+- Docker Compose now starts MySQL, API, Prometheus and Grafana
+- Swagger version updated to 1.1.0
+
 ## [1.0.0] - 2026-12-20
 
 ### Added
@@ -66,7 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose for MySQL
 - Makefile, golangci-lint and GitHub Actions CI
 
-[Unreleased]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v0.3.0...v1.0.0
 [0.3.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v0.1.0...v0.2.0
