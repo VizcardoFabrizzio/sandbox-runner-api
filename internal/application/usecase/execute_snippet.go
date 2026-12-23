@@ -22,18 +22,20 @@ type ExecuteSnippetInput struct {
 }
 
 type ExecuteSnippet struct {
-	runner port.Runner
-	repo   port.ExecutionRepository
-	limits entity.Limits
-	log    *slog.Logger
+	runner  port.Runner
+	repo    port.ExecutionRepository
+	limits  entity.Limits
+	log     *slog.Logger
+	metrics port.Metrics
 }
 
-func NewExecuteSnippet(runner port.Runner, repo port.ExecutionRepository, limits entity.Limits, log *slog.Logger) *ExecuteSnippet {
+func NewExecuteSnippet(runner port.Runner, repo port.ExecutionRepository, limits entity.Limits, log *slog.Logger, metrics port.Metrics) *ExecuteSnippet {
 	return &ExecuteSnippet{
-		runner: runner,
-		repo:   repo,
-		limits: limits,
-		log:    log,
+		runner:  runner,
+		repo:    repo,
+		limits:  limits,
+		log:     log,
+		metrics: metrics,
 	}
 }
 
@@ -58,8 +60,11 @@ func (uc *ExecuteSnippet) Execute(ctx context.Context, input ExecuteSnippetInput
 		MemoryMB:  uc.limits.ClampMemory(input.MemoryMB),
 	}
 
+	uc.metrics.ExecutionStarted()
 	result, err := uc.runner.Run(ctx, req)
 	if err != nil {
+		uc.metrics.ExecutionFinished(string(language), "error", 0, false)
+		uc.metrics.RunnerError()
 		uc.log.Error("execution failed",
 			"request_id", requestid.FromContext(ctx),
 			"language", string(language),
@@ -71,6 +76,7 @@ func (uc *ExecuteSnippet) Execute(ctx context.Context, input ExecuteSnippetInput
 	result.ID = uuid.NewString()
 	result.Stdout, result.Truncated = truncateOutput(result.Stdout, uc.limits.MaxOutputBytes, result.Truncated)
 	result.Stderr, result.Truncated = truncateOutput(result.Stderr, uc.limits.MaxOutputBytes, result.Truncated)
+	uc.metrics.ExecutionFinished(string(language), string(result.Status), result.DurationMS, result.Truncated)
 
 	hash := sha256.Sum256([]byte(input.Code))
 	execution := entity.Execution{
@@ -88,6 +94,7 @@ func (uc *ExecuteSnippet) Execute(ctx context.Context, input ExecuteSnippetInput
 	}
 
 	if err := uc.repo.Save(ctx, execution); err != nil {
+		uc.metrics.PersistenceError()
 		uc.log.Warn("failed to save execution",
 			"request_id", requestid.FromContext(ctx),
 			"execution_id", execution.ID,

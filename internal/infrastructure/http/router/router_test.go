@@ -17,6 +17,7 @@ import (
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/domain/entity"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/handler"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/response"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/platform/metrics"
 )
 
 type fakePinger struct{}
@@ -81,6 +82,7 @@ func testRouterWithDeps(executor handler.Executor, history handler.ExecutionGett
 		APIKey:             "dev-key",
 		RateLimitPerMinute: rateLimit,
 		MaxConcurrency:     maxConcurrency,
+		Metrics:            metrics.New("test"),
 	})
 }
 

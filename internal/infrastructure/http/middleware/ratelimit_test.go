@@ -13,7 +13,8 @@ func TestRateLimit(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	r := gin.New()
-	r.Use(RateLimit(2))
+	metrics := &fakeMetrics{}
+	r.Use(RateLimit(2, metrics))
 	r.GET("/test", func(c *gin.Context) {
 		c.Status(http.StatusOK)
 	})
@@ -27,6 +28,9 @@ func TestRateLimit(t *testing.T) {
 
 	w := requestWithKey(r, "dev-key")
 	assertErrorCode(t, w, http.StatusTooManyRequests, "rate_limited")
+	if metrics.rateLimited != 1 {
+		t.Fatalf("expected rate limited metric 1, got %d", metrics.rateLimited)
+	}
 
 	other := requestWithKey(r, "other-key")
 	if other.Code != http.StatusOK {

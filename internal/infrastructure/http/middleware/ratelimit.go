@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/application/port"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/response"
 )
 
@@ -23,12 +24,13 @@ type rateLimitEntry struct {
 	count int
 }
 
-func RateLimit(limit int) gin.HandlerFunc {
+func RateLimit(limit int, metrics port.Metrics) gin.HandlerFunc {
 	limiter := newRateLimiter(limit, time.Minute, time.Now)
 
 	return func(c *gin.Context) {
 		key := c.GetHeader(apiKeyHeader)
 		if !limiter.allow(key) {
+			metrics.RateLimited()
 			response.WriteError(c, http.StatusTooManyRequests, "rate_limited", "rate limit exceeded")
 			c.Abort()
 			return

@@ -1,0 +1,39 @@
+groups:
+  - name: sandbox-runner-api
+    rules:
+      - alert: SandboxRunnerAPIDown
+        expr: up{job="sandbox-runner-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SandboxRunner API is down"
+          description: "Prometheus cannot scrape the API for more than 1 minute."
+
+      - alert: SandboxRunnerHigh5xxRate
+        expr: |
+          (
+            sum(rate(sandbox_http_requests_total{job="sandbox-runner-api",status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(sandbox_http_requests_total{job="sandbox-runner-api"}[5m])), 1e-9)
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SandboxRunner API has a high 5xx rate"
+          description: "More than 1% of HTTP requests returned 5xx during the last 5 minutes."
+
+      - alert: SandboxRunnerHighTimeoutRate
+        expr: |
+          (
+            sum(rate(sandbox_execution_timeouts_total{job="sandbox-runner-api"}[5m]))
+            /
+            clamp_min(sum(rate(sandbox_executions_total{job="sandbox-runner-api"}[5m])), 1e-9)
+          ) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SandboxRunner API has a high execution timeout rate"
+          description: "More than 20% of code executions timed out during the last 5 minutes."

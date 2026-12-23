@@ -96,7 +96,7 @@ info:
   description: API to run code snippets with resource limits. Every response includes
     an X-Request-ID header.
   title: SandboxRunner API
-  version: 1.0.0
+  version: 1.1.0
 paths:
   /api/v1/executions:
     post:
@@ -210,6 +210,25 @@ paths:
       summary: List supported languages
       tags:
       - languages
+  /metrics:
+    get:
+      description: Exposes API and execution metrics in Prometheus text format.
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: Prometheus metrics
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Prometheus metrics
+      tags:
+      - metrics
 produces:
 - application/json
 securityDefinitions:

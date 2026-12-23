@@ -48,7 +48,7 @@ func (f *fakeExecutionRepository) FindByID(_ context.Context, id string) (entity
 func newTestExecuteSnippet(runner port.Runner) (*ExecuteSnippet, *fakeExecutionRepository) {
 	repo := &fakeExecutionRepository{}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return NewExecuteSnippet(runner, repo, testLimits(), log), repo
+	return NewExecuteSnippet(runner, repo, testLimits(), log, newTestMetrics()), repo
 }
 
 func testLimits() entity.Limits {

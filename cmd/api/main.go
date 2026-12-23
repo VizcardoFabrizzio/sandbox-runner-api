@@ -15,10 +15,11 @@ import (
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/runner/docker"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/runner/local"
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/platform/logger"
+	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/platform/metrics"
 )
 
 // @title SandboxRunner API
-// @version 1.0.0
+// @version 1.1.0
 // @description API to run code snippets with resource limits. Every response includes an X-Request-ID header.
 // @BasePath /
 // @accept json
@@ -56,7 +57,8 @@ func main() {
 	}
 
 	repo := mysql.NewExecutionRepository(db)
-	executeSnippet := usecase.NewExecuteSnippet(runner, repo, cfg.Limits, log)
+	metricsRecorder := metrics.New(cfg.Runner)
+	executeSnippet := usecase.NewExecuteSnippet(runner, repo, cfg.Limits, log, metricsRecorder)
 	getExecution := usecase.NewGetExecution(repo)
 
 	r := router.New(router.Dependencies{
@@ -69,6 +71,7 @@ func main() {
 		APIKey:             cfg.APIKey,
 		RateLimitPerMinute: cfg.RateLimitPerMinute,
 		MaxConcurrency:     cfg.MaxConcurrency,
+		Metrics:            metricsRecorder,
 	})
 
 	addr := fmt.Sprintf(":%d", cfg.HTTPPort)
