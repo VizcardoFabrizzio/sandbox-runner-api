@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
+### Added
+- Release workflow that publishes the API image to GHCR on v* tags with SemVer tags and digest
+- Dependabot updates for Go modules, GitHub Actions and Dockerfiles
+- CI security job with gosec and govulncheck
+- CI Docker image build and Trivy scan
+- CI Docker Compose smoke test for health, ready, metrics and execution endpoints
+- CI coverage summary and coverage artifact
+
+### Changed
+- Go version updated to 1.27.5
+- golang.org/x/net, golang.org/x/crypto and quic-go updated to patched versions
+- Docker image upgrades base OS packages during build
+
+### Security
+- Renamed API key header constant to avoid gosec G101 false positive
+- Added targeted nosec directives for intentional subprocess execution and container-readable permissions
+- Cleared govulncheck findings for the Go toolchain and dependencies
+
 ## [1.1.0] - 2026-12-22
 
 ### Added
@@ -79,7 +99,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose for MySQL
 - Makefile, golangci-lint and GitHub Actions CI
 
-[Unreleased]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v0.3.0...v1.0.0
 [0.3.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v0.2.0...v0.3.0
