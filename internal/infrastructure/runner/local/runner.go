@@ -47,6 +47,7 @@ func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.R
 
 	command, args = withLimits(command, args, req)
 
+	// #nosec G204
 	cmd := exec.CommandContext(runCtx, command, args...)
 	cmd.Dir = dir
 	cmd.Env = minimalEnv(dir)

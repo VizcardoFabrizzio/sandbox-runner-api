@@ -59,7 +59,7 @@ func TestRateLimiterWindowReset(t *testing.T) {
 
 func requestWithKey(r http.Handler, key string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req.Header.Set(apiKeyHeader, key)
+	req.Header.Set(apiHeader, key)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	return w
