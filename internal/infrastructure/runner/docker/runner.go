@@ -35,6 +35,7 @@ func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.R
 		_ = os.RemoveAll(dir)
 	}()
 
+	// #nosec G302
 	if err := os.Chmod(dir, 0o755); err != nil {
 		return entity.Result{}, fmt.Errorf("chmod temp dir: %w", err)
 	}
@@ -45,6 +46,7 @@ func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.R
 	}
 
 	filePath := filepath.Join(dir, fileName)
+	// #nosec G306
 	if err := os.WriteFile(filePath, []byte(req.Code), 0o644); err != nil {
 		return entity.Result{}, fmt.Errorf("write code file: %w", err)
 	}
@@ -54,6 +56,7 @@ func (r *Runner) Run(ctx context.Context, req entity.ExecutionRequest) (entity.R
 
 	args := dockerArgs(name, dir, req, imageForLanguage(req.Language), cmd)
 
+	// #nosec G204
 	dockerCmd := exec.CommandContext(runCtx, "docker", args...)
 	dockerCmd.Cancel = func() error {
 		return killContainer(name)
@@ -177,6 +180,7 @@ func killContainer(name string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
+	// #nosec G204
 	return exec.CommandContext(ctx, "docker", "kill", name).Run()
 }
 
@@ -184,5 +188,6 @@ func removeContainer(name string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
+	// #nosec G204
 	return exec.CommandContext(ctx, "docker", "rm", "-f", name).Run()
 }

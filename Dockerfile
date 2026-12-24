@@ -10,6 +10,10 @@ RUN CGO_ENABLED=0 go build -o /out/api ./cmd/api
 
 FROM golang:1.27
 
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    rm -rf /var/lib/apt/lists/*
+
 ENV HOME=/home/app
 ENV GOCACHE=/home/app/.cache/go-build
 

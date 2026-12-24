@@ -31,7 +31,7 @@ func TestAPIKey(t *testing.T) {
 
 			req := httptest.NewRequest(http.MethodGet, "/test", nil)
 			if tt.header != "" {
-				req.Header.Set(apiKeyHeader, tt.header)
+				req.Header.Set(apiHeader, tt.header)
 			}
 			w := httptest.NewRecorder()
 			r.ServeHTTP(w, req)

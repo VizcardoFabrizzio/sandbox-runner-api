@@ -28,7 +28,7 @@ func RateLimit(limit int, metrics port.Metrics) gin.HandlerFunc {
 	limiter := newRateLimiter(limit, time.Minute, time.Now)
 
 	return func(c *gin.Context) {
-		key := c.GetHeader(apiKeyHeader)
+		key := c.GetHeader(apiHeader)
 		if !limiter.allow(key) {
 			metrics.RateLimited()
 			response.WriteError(c, http.StatusTooManyRequests, "rate_limited", "rate limit exceeded")

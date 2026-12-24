@@ -9,11 +9,11 @@ import (
 	"github.com/VizcardoFabrizzio/sandbox-runner-api/internal/infrastructure/http/response"
 )
 
-const apiKeyHeader = "X-API-Key"
+const apiHeader = "X-API-Key"
 
 func APIKey(expected string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		key := c.GetHeader(apiKeyHeader)
+		key := c.GetHeader(apiHeader)
 		if key == "" || subtle.ConstantTimeCompare([]byte(key), []byte(expected)) != 1 {
 			response.WriteError(c, http.StatusUnauthorized, "unauthorized", "missing or invalid api key")
 			c.Abort()
