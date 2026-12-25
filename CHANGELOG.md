@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Terraform libvirt configuration for local VM with network, storage pool, Debian cloud image, 30 GB disk, cloud-init, SSH and static IP
+- Ansible playbook to install Docker and Compose, create deploy user, stage app files and configure UFW
+- Deployment Docker Compose stack with Caddy reverse proxy and loopback-only ports
+
 ## [1.2.0] - 2026-12-23
 
 ### Added
