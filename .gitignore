@@ -13,3 +13,10 @@ coverage.out
 # Editor
 .idea/
 .vscode/
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
