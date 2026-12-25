@@ -1,0 +1,13 @@
+---
+docker_apt_arch: amd64
+
+api_key: "change-me"
+rate_limit_per_minute: 10
+max_concurrency: 4
+
+db_name: sandbox_runner
+db_user: sandbox
+db_password: sandbox
+mysql_root_password: "root"
+grafana_admin_password: "admin"
+image_tag: "v1.2.0"
