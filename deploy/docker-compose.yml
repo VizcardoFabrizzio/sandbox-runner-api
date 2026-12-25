@@ -1,0 +1,83 @@
+name: sandbox-runner
+
+services:
+  caddy:
+    image: caddy:2.11.9
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/vizcardofabrizzio/sandbox-runner-api:${IMAGE_TAG:-v1.2.0}
+    env_file: .env
+    environment:
+      DB_HOST: mysql
+    expose:
+      - "8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    env_file: .env
+    entrypoint:
+      - /bin/sh
+      - -c
+      - printf '%s' "$$API_KEY" > /tmp/api_key && exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_NAME:-sandbox_runner}
+      MYSQL_USER: ${DB_USER:-sandbox}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-sandbox}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./migrations/0001_create_executions.up.sql:/docker-entrypoint-initdb.d/0001_create_executions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  caddy_data:
+  caddy_config:
+  mysql_data:
+  prometheus_data:
+  grafana_data:
