@@ -186,6 +186,10 @@
     - name: Configure self-hosted runner
       ansible.builtin.command:
         argv:
+          - /usr/bin/sudo
+          - -u
+          - "{{ deploy_user }}"
+          - --
           - ./config.sh
           - --url
           - "{{ repo_url }}"
@@ -198,8 +202,6 @@
           - --unattended
           - --replace
         chdir: "{{ runner_dir }}"
-      become: true
-      become_user: "{{ deploy_user }}"
       when:
         - not runner_config.stat.exists
         - runner_registration_token | length > 0
@@ -218,11 +220,13 @@
     - name: Generate runner service script
       ansible.builtin.command:
         argv:
+          - /usr/bin/sudo
+          - -u
+          - "{{ deploy_user }}"
+          - --
           - ./config.sh
           - --generateServiceConfig
         chdir: "{{ runner_dir }}"
-      become: true
-      become_user: "{{ deploy_user }}"
       when:
         - runner_configured.stat.exists
         - not runner_service_script.stat.exists
