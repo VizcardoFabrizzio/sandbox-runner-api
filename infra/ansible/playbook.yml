@@ -6,14 +6,33 @@
     project_root: "{{ playbook_dir }}/../.."
     app_dir: /opt/sandbox-runner
     deploy_user: deploy
+    repo_url: "https://github.com/{{ github_owner }}/{{ github_repo }}"
+    runner_service_name: "actions.runner.{{ github_owner }}-{{ github_repo }}.{{ runner_name }}"
+
+  handlers:
+    - name: Restart cloudflared
+      ansible.builtin.systemd_service:
+        name: cloudflared
+        state: restarted
+        daemon_reload: true
 
   tasks:
+    - name: Validate API key
+      ansible.builtin.assert:
+        that:
+          - api_key is defined
+          - api_key | length >= 32
+          - api_key != 'change-me'
+        fail_msg: "Pass a real API key with -e api_key=..."
+
     - name: Install base packages
       ansible.builtin.apt:
         name:
           - ca-certificates
           - curl
+          - git
           - gnupg
+          - libicu76
           - python3-apt
           - ufw
         state: present
@@ -85,6 +104,15 @@
         - src: Caddyfile
           dest: Caddyfile
 
+    - name: Copy deployment scripts
+      ansible.builtin.copy:
+        src: "{{ project_root }}/deploy/scripts/"
+        dest: "{{ app_dir }}/scripts/"
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0755"
+        directory_mode: "0750"
+
     - name: Copy Prometheus configuration
       ansible.builtin.copy:
         src: "{{ project_root }}/prometheus/"
@@ -125,6 +153,135 @@
         cmd: docker compose config --quiet
         chdir: "{{ app_dir }}"
       changed_when: false
+
+    - name: Create runner directory
+      ansible.builtin.file:
+        path: "{{ runner_dir }}"
+        state: directory
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0750"
+
+    - name: Download runner archive
+      ansible.builtin.get_url:
+        url: "https://github.com/actions/runner/releases/download/v{{ runner_version }}/actions-runner-linux-x64-{{ runner_version }}.tar.gz"
+        dest: "/tmp/actions-runner-linux-x64-{{ runner_version }}.tar.gz"
+        checksum: "{{ runner_checksum }}"
+        mode: "0600"
+
+    - name: Extract runner
+      ansible.builtin.unarchive:
+        src: "/tmp/actions-runner-linux-x64-{{ runner_version }}.tar.gz"
+        dest: "{{ runner_dir }}"
+        remote_src: true
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        creates: "{{ runner_dir }}/bin/Runner.Listener"
+
+    - name: Check runner configuration
+      ansible.builtin.stat:
+        path: "{{ runner_dir }}/.runner"
+      register: runner_config
+
+    - name: Configure self-hosted runner
+      ansible.builtin.command:
+        argv:
+          - ./config.sh
+          - --url
+          - "{{ repo_url }}"
+          - --token
+          - "{{ runner_registration_token }}"
+          - --name
+          - "{{ runner_name }}"
+          - --labels
+          - "{{ runner_labels }}"
+          - --unattended
+          - --replace
+        chdir: "{{ runner_dir }}"
+      become: true
+      become_user: "{{ deploy_user }}"
+      when:
+        - not runner_config.stat.exists
+        - runner_registration_token | length > 0
+      no_log: true
+
+    - name: Check runner configuration after setup
+      ansible.builtin.stat:
+        path: "{{ runner_dir }}/.runner"
+      register: runner_configured
+
+    - name: Check runner service script
+      ansible.builtin.stat:
+        path: "{{ runner_dir }}/svc.sh"
+      register: runner_service_script
+
+    - name: Generate runner service script
+      ansible.builtin.command:
+        argv:
+          - ./config.sh
+          - --generateServiceConfig
+        chdir: "{{ runner_dir }}"
+      become: true
+      become_user: "{{ deploy_user }}"
+      when:
+        - runner_configured.stat.exists
+        - not runner_service_script.stat.exists
+
+    - name: Check runner service unit
+      ansible.builtin.stat:
+        path: "/etc/systemd/system/{{ runner_service_name }}.service"
+      register: runner_service_unit
+
+    - name: Install runner service
+      ansible.builtin.command:
+        argv:
+          - ./svc.sh
+          - install
+          - "{{ deploy_user }}"
+        chdir: "{{ runner_dir }}"
+      when:
+        - runner_configured.stat.exists
+        - not runner_service_unit.stat.exists
+
+    - name: Enable runner service
+      ansible.builtin.systemd_service:
+        name: "{{ runner_service_name }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+      when: runner_configured.stat.exists
+
+    - name: Download cloudflared
+      ansible.builtin.get_url:
+        url: "https://github.com/cloudflare/cloudflared/releases/download/{{ cloudflared_version }}/cloudflared-linux-amd64"
+        dest: /usr/local/bin/cloudflared
+        checksum: "{{ cloudflared_checksum }}"
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Create cloudflared user
+      ansible.builtin.user:
+        name: cloudflared
+        system: true
+        shell: /usr/sbin/nologin
+        create_home: false
+
+    - name: Install cloudflared service
+      ansible.builtin.template:
+        src: templates/cloudflared.service.j2
+        dest: /etc/systemd/system/cloudflared.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart cloudflared
+
+    - name: Enable cloudflared service
+      ansible.builtin.systemd_service:
+        name: cloudflared
+        enabled: true
+        state: started
+        daemon_reload: true
 
     - name: Set UFW default deny incoming
       community.general.ufw:

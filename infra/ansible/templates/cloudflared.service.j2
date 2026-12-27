@@ -1,0 +1,21 @@
+[Unit]
+Description=Cloudflare Quick Tunnel for SandboxRunner
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=simple
+User=cloudflared
+Group=cloudflared
+Environment=HOME=/var/lib/cloudflared
+ExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8081
+Restart=always
+RestartSec=5
+StateDirectory=cloudflared
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

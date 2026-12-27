@@ -1,7 +1,6 @@
 ---
 docker_apt_arch: amd64
 
-api_key: "change-me"
 rate_limit_per_minute: 10
 max_concurrency: 4
 
@@ -10,4 +9,16 @@ db_user: sandbox
 db_password: sandbox
 mysql_root_password: "root"
 grafana_admin_password: "admin"
-image_tag: "v1.2.0"
+image_tag: "latest"
+
+github_owner: "VizcardoFabrizzio"
+github_repo: "sandbox-runner-api"
+runner_version: "2.339.1"
+runner_checksum: "sha256:54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f"
+runner_dir: /opt/actions-runner
+runner_name: sandbox-vm
+runner_labels: sandbox-vm
+runner_registration_token: ""
+
+cloudflared_version: "2026.12.2"
+cloudflared_checksum: "sha256:758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2"
