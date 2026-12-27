@@ -67,6 +67,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Wait for image
+        env:
+          IMAGE_TAG: ${{ needs.validate.outputs.image_tag }}
+        run: |
+          image="ghcr.io/vizcardofabrizzio/sandbox-runner-api:${IMAGE_TAG}"
+          for i in $(seq 1 60); do
+            if docker manifest inspect "$image" > /dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "image $image is not available"
+          exit 1
+
       - name: Sync deployment files
         env:
           IMAGE_TAG: ${{ needs.validate.outputs.image_tag }}
