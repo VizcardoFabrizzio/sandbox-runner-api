@@ -7,10 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-26
+
 ### Added
 - Terraform libvirt configuration for local VM with network, storage pool, Debian cloud image, 30 GB disk, cloud-init, SSH and static IP
 - Ansible playbook to install Docker and Compose, create deploy user, stage app files and configure UFW
 - Deployment Docker Compose stack with Caddy reverse proxy and loopback-only ports
+- Self-hosted GitHub Actions runner setup for the VM
+- Deploy workflow for manual runs and v* tags, restricted to main
+- GHCR login, Docker Compose pull, stack restart and readiness check in the deploy workflow
+- Idempotent MySQL migration runner tracked in schema_migrations
+- Cloudflare Quick Tunnel systemd service pointing to Caddy
+- Deployment guide with public URL and Quick Tunnel limitations
+
+### Changed
+- Deployment Compose uses the latest image by default and waits for API healthchecks
+- Ansible playbook requires an explicit API key before deployment
 
 ## [1.2.0] - 2026-12-23
 
@@ -104,7 +116,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose for MySQL
 - Makefile, golangci-lint and GitHub Actions CI
 
-[Unreleased]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/VizcardoFabrizzio/sandbox-runner-api/compare/v0.3.0...v1.0.0
