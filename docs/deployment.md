@@ -71,6 +71,14 @@ ssh -i ~/.ssh/sandbox_vm ansible@192.168.150.10 \
 ```
 
 The Quick Tunnel is free and does not need an account, but its URL changes
-whenever the tunnel or the VM restarts. It has no uptime guarantee. Prometheus,
-Grafana, MySQL and the API are never exposed directly, and the public API
-requires `X-API-Key`.
+whenever the tunnel or the VM restarts. It has no uptime guarantee. If the URL
+stops resolving or the service logs `Unauthorized: Tunnel not found`, restart
+the service to get a new URL:
+
+```bash
+ssh -i ~/.ssh/sandbox_vm ansible@192.168.150.10 \
+  sudo systemctl restart cloudflared
+```
+
+Prometheus, Grafana, MySQL and the API are never exposed directly, and the
+public API requires `X-API-Key`.
