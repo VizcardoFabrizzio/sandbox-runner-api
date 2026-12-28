@@ -15,7 +15,8 @@ API, and every response includes an X-Request-ID header.
 
 Stack
 
-Go 1.27 - Gin - MySQL 8.4 - Prometheus - Grafana - Docker
+Go 1.27 - Gin - MySQL 8.4 - Prometheus - Grafana - Docker - Caddy -
+Terraform - Ansible - GitHub Actions - Cloudflare Quick Tunnel
 
 Setup
 
@@ -42,6 +43,20 @@ Prometheus listens on http://127.0.0.1:9090 and Grafana listens on
 http://127.0.0.1:3000. Grafana uses admin / GRAFANA_ADMIN_PASSWORD from .env
 (default admin). The Prometheus datasource and the SandboxRunner API dashboard
 are created automatically.
+
+Deployment
+
+The API can be deployed to a local VM with Terraform and Ansible. A self-hosted
+GitHub Actions runner deploys the GHCR image when a v* tag is pushed or when the
+Deploy workflow is started manually. The deployment applies pending database
+migrations and checks that the API is ready through Caddy.
+
+cloudflared exposes Caddy through a free Cloudflare Quick Tunnel. Only Caddy is
+exposed to the internet. The tunnel URL is temporary, changes when the tunnel or
+VM restarts and has no uptime guarantee.
+
+See docs/deployment.md for the full setup, runner registration, migrations and
+tunnel recovery.
 
 Test
 
@@ -97,6 +112,7 @@ Swagger UI
 
 Project structure
 
+    .github/workflows                    CI, release and deploy workflows
     cmd/api                              application entry point and HTTP server
     internal/application                 use cases and ports
     internal/domain                      entities, limits and errors
@@ -105,11 +121,15 @@ Project structure
     internal/infrastructure/persistence  MySQL connection pool and repository
     internal/infrastructure/runner       local and Docker runners
     internal/platform                    logger, metrics and request ID helpers
+    deploy                               deployment Compose, Caddy and migrations
+    docs                                 deployment guide and Swagger files
+    infra/terraform                      libvirt VM, network, storage and cloud-init
+    infra/ansible                        VM configuration, runner and cloudflared
     migrations                           database schema
     prometheus                           Prometheus config and alert rules
     grafana                              Grafana datasource and dashboard
     Dockerfile                           multi-stage API image
-    docker-compose.yml                   API, MySQL, Prometheus and Grafana services
+    docker-compose.yml                   local API, MySQL, Prometheus and Grafana
 
 Checks
 
@@ -119,8 +139,10 @@ Checks
     make build
     make lint
 
-CI runs format, vet, tests, build, lint, MySQL integration tests and Docker
-integration tests on every pull request.
+CI runs format, vet, tests, build, lint, MySQL integration tests, Docker
+integration tests, gosec, govulncheck and Trivy on every pull request. The
+Release workflow publishes the API image to GHCR on v* tags. The Deploy workflow
+deploys the image to the local VM on v* tags or manual runs.
 
 Security
 
@@ -134,7 +156,10 @@ Limitations
 Rate limiting, concurrency limits and metrics are per instance and in memory.
 Execution history stores metadata only, never code or output.
 Prometheus and Grafana are local only.
+The Cloudflare Quick Tunnel is temporary. Its URL changes after a tunnel or VM
+restart and it has no uptime guarantee.
+The deployment is a local demo setup, not a production platform.
 
 Status
 
-Stable release v1.1.0.
+Latest release v1.3.0.
