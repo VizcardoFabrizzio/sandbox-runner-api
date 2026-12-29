@@ -13,6 +13,21 @@ Receives a code snippet, runs it with time and memory limits, and returns
 the output, exit code, duration, and resource usage. An API key protects the
 API, and every response includes an X-Request-ID header.
 
+Architecture
+
+```mermaid
+flowchart LR
+    Client[HTTP Client] --> API[API Go]
+    API --> Runner[Local or Docker Runner]
+    API --> MySQL[(MySQL)]
+    Prometheus[Prometheus] -->|GET /metrics| API
+    Grafana[Grafana] --> Prometheus
+```
+
+The API validates the request, runs the snippet with the configured runner,
+stores execution metadata in MySQL and exposes Prometheus metrics. The local
+and Docker runners share the same runner interface.
+
 Stack
 
 Go 1.27 - Gin - MySQL 8.4 - Prometheus - Grafana - Docker - Caddy -
@@ -56,7 +71,8 @@ exposed to the internet. The tunnel URL is temporary, changes when the tunnel or
 VM restarts and has no uptime guarantee.
 
 See docs/deployment.md for the full setup, runner registration, migrations and
-tunnel recovery.
+tunnel recovery. See docs/architecture.md for request flow and execution states
+and docs/runbook.md for troubleshooting and recovery.
 
 Test
 
@@ -122,7 +138,7 @@ Project structure
     internal/infrastructure/runner       local and Docker runners
     internal/platform                    logger, metrics and request ID helpers
     deploy                               deployment Compose, Caddy and migrations
-    docs                                 deployment guide and Swagger files
+    docs                                 deployment, architecture and runbook docs
     infra/terraform                      libvirt VM, network, storage and cloud-init
     infra/ansible                        VM configuration, runner and cloudflared
     migrations                           database schema

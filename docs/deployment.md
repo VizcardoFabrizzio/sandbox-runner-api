@@ -5,6 +5,28 @@ The VM is created with Terraform and configured with Ansible. The deployment
 stack includes the API, MySQL, Caddy, Prometheus, Grafana and a one-shot
 migration container.
 
+```mermaid
+flowchart LR
+    Dev[git push or v* tag] --> Actions[GitHub Actions]
+    Actions -->|Release| GHCR[(GHCR)]
+    Actions -->|Deploy| Runner[Self-hosted runner]
+    GHCR --> Runner
+
+    Internet[Internet] --> Tunnel[Cloudflare Quick Tunnel]
+
+    subgraph VM[Local KVM/libvirt VM]
+        Runner --> Compose[docker compose pull, migrate and up]
+        Tunnel --> Caddy[Caddy]
+        Compose --> Caddy
+        Compose --> API[API Go]
+        Compose --> MySQL[(MySQL)]
+        Compose --> Monitoring[Prometheus and Grafana]
+        Caddy --> API
+        API --> MySQL
+        Monitoring -->|GET /metrics| API
+    end
+```
+
 ## Deploy workflow
 
 The `Deploy` workflow runs on a self-hosted runner inside the VM. It can be
